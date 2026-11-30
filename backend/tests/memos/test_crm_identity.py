@@ -68,3 +68,46 @@ def test_the_crm_wins_over_the_transcript_and_a_missing_value_keeps_it():
     assert named == {"contactName": "Jonathan Vega Díaz", "companyName": "SeQura", "contactEmail": None, "summary": "s"}
     assert identity.with_crm_identity(read, {}) == read
     assert read["contactName"] == "Jonatán"  # the input is not changed
+
+
+def test_the_salesperson_is_never_the_contact():
+    # The prospect shared the rep's first name and came out with the rep's surname (Movertis, 2026-11-30).
+    read = {
+        "contactName": "Ángel Mejía",
+        "decisionMakers": ["Ángel Mejía", "William"],
+        "contact_properties": {"firstname": "Ángel", "lastname": "Mejía", "jobtitle": "Gerente"},
+        "summary": "s",
+    }
+    out = identity.without_rep_as_contact(read, "Angel Mejia")
+    assert out["contactName"] is None
+    assert out["decisionMakers"] == ["William"]
+    assert out["contact_properties"] == {"firstname": None, "lastname": None, "jobtitle": "Gerente"}
+    assert read["contactName"] == "Ángel Mejía"  # the input is not changed
+    # Someone else, or no rep name known: untouched.
+    assert identity.without_rep_as_contact({"contactName": "Ángel Expósito"}, "Ángel Mejía") == {"contactName": "Ángel Expósito"}
+    assert identity.without_rep_as_contact(read, None) == read
+    # The CRM's own name, applied after, still names the contact.
+    named = identity.with_crm_identity(out, {"contactName": "Ángel Expósito Ruiz"})
+    assert named["contactName"] == "Ángel Expósito Ruiz"
+
+
+def test_a_pipedrive_contact_is_named_as_pipedrive_has_them(monkeypatch):
+    from app.services.pipedrive import search as pd_search
+
+    async def connection(supabase, user_id):
+        return {"provider": "pipedrive", "metadata": {"api_domain": "https://movertis.pipedrive.com"}, "access_token": "t"}
+
+    async def get_person(self, person_id):
+        assert person_id == "79496"
+        return {"id": 79496, "name": "Ángel Expósito", "first_name": "Ángel", "last_name": "Expósito", "org_id": 12,
+                "emails": [{"value": "angel@transhermanos.es", "primary": True}]}
+
+    async def get_organization(self, org_id):
+        return {"id": 12, "name": "Transhermanos"}
+
+    monkeypatch.setattr(identity, "_connection", connection)
+    monkeypatch.setattr(pd_search.PipedriveSearchService, "get_person", get_person)
+    monkeypatch.setattr(pd_search.PipedriveSearchService, "get_organization", get_organization)
+    got = _run(identity.crm_identity(object(), "rep-1", "79496"))
+    assert got["contactName"] == "Ángel Expósito"
+    assert got["companyName"] == "Transhermanos"

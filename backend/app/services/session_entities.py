@@ -216,7 +216,19 @@ def format_terms_for_llm(terms: Iterable[EntityTerm]) -> str:
     if not items:
         return ""
     lines = ["Ground Truth entities (spell these exactly if they appear):"]
+    # The salesperson once, by their whole name and as who they are: listed as people, their first name and surname
+    # were taken for the contact's when the contact shared the first name (2026-11-30).
+    callers = [t for t in items if t.kind == "caller"]
+    caller = max(callers, key=lambda t: len(t.canonical), default=None)
     for term in items:
+        if term.kind == "caller":
+            if term is not caller:
+                continue
+            lines.append(
+                f"- {term.canonical} [the salesperson, the Vocify user: never the contact, even when the contact "
+                "shares a first name]"
+            )
+            continue
         hint = f" (often misheard as: {', '.join(term.aliases)})" if term.aliases else ""
         lines.append(f"- {term.canonical} [{term.kind}]{hint}")
     return "\n".join(lines)

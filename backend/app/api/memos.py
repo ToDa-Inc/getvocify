@@ -34,7 +34,7 @@ from app.services.handoff_visibility import (
     sdr_ids_for_contact,
 )
 from app.services.followup import schedule_followup
-from app.services.crm_identity import crm_identity, with_crm_identity
+from app.services.crm_identity import crm_identity, with_crm_identity, without_rep_as_contact
 from app.services.pipeline_lease import update_memo_row
 from app.services.preview_cache import PreviewCache, memo_fingerprint
 from app.services.followup_logic import SKIPPED_SCREENING
@@ -510,7 +510,9 @@ async def extract_memo_async(
                 update_memo_row(supabase, memo_id, {"transcript": transcript})
             extraction_data = fix_outputs(extraction.model_dump(), edits)
             call_reading = fix_outputs(call_reading, edits)
-            # A call on a CRM contact is named after the contact and its company in the CRM, not as heard.
+            # The salesperson is never the contact; then a call on a CRM contact is named after the contact and its
+            # company in the CRM, not as heard.
+            extraction_data = without_rep_as_contact(extraction_data, (profile or {}).get("full_name"))
             extraction_data = with_crm_identity(extraction_data, await identity_task)
 
         t_finish = time.perf_counter()
@@ -2930,7 +2932,8 @@ async def reextract_memo_row(supabase: Client, memo_data: dict, *, trigger: str 
 
     update_memo_row(supabase, str(memo_id), {
         **extraction_complete_update(
-            extraction.model_dump(),
+            # The salesperson is never the contact (see without_rep_as_contact).
+            without_rep_as_contact(extraction.model_dump(), (profile or {}).get("full_name")),
             datetime.utcnow().isoformat(),
         ),
         "error_message": None,

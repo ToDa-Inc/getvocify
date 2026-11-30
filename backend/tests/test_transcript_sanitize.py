@@ -79,3 +79,23 @@ class SpelledEmailReconstructionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_the_salesperson_is_in_the_glossary_as_the_salesperson_not_as_people():
+    # Listed as "Ángel [person]", "Mejía [person]", the rep's surname was given to a contact also called Ángel (2026-11-30).
+    from app.services.transcript_sanitize import prepare_transcript_for_extraction, role_hints_from_context
+
+    transcript = "SPEAKER: S1\nHola, ¿Ángel? Soy Ángel de Movertis.\n\nSPEAKER: S2\nSí, dime, Ángel."
+    _, glossary = prepare_transcript_for_extraction(
+        transcript, [], {"contacts": {"firstname": "Ángel", "lastname": "Expósito"}},
+        extra_names=["Ángel Mejía", "Movertis"], speakers_verified=True,
+    )
+    lines = glossary.splitlines()
+    assert any(line.startswith("- Ángel Mejía [the salesperson") for line in lines)
+    assert "- Mejía [person]" not in lines and "- Ángel Mejía [person]" not in lines
+    assert "- Ángel Expósito [person]" in lines  # the CRM's contact stays a person
+    assert "- Movertis [company]" in lines
+    # Positional: a rep without a name never turns their company into the rep.
+    assert role_hints_from_context({}, [None, "Movertis"]) == {
+        "rep_name": "", "seller_company": "Movertis", "contact_name": "", "company_name": "", "deal_name": "",
+    }

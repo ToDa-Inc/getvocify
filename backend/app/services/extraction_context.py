@@ -101,50 +101,80 @@ async def _hubspot_properties(
         return {}
 
 
+def pipedrive_client(conn: dict[str, Any]) -> Optional[Any]:
+    """A Pipedrive client for a connected account; None when the connection lacks its domain or token."""
+    meta = conn.get("metadata") or {}
+    api_domain = meta.get("api_domain")
+    if not api_domain or not conn.get("access_token"):
+        return None
+    from datetime import datetime
+
+    from app.services.pipedrive.client import PipedriveClient
+
+    expires_at = None
+    if conn.get("token_expires_at"):
+        try:
+            expires_at = datetime.fromisoformat(str(conn["token_expires_at"]).replace("Z", "+00:00"))
+        except Exception:
+            pass
+    return PipedriveClient(
+        api_domain=api_domain,
+        access_token=conn["access_token"],
+        refresh_token=conn.get("refresh_token"),
+        token_expires_at=expires_at,
+    )
+
+
 async def _pipedrive_existing(
     conn: dict[str, Any],
     memo_data: dict,
     field_specs: Optional[list[dict]] = None,
 ) -> dict[str, dict[str, Any]]:
+    """The deal's current values and the call's person: its name is who the call is with as the CRM spells it,
+    so the note names the contact by it and never takes the salesperson for them (2026-11-30: a contact who shared
+    the rep's first name was written with the rep's surname)."""
     deal_id = memo_data.get("matched_deal_id")
-    if not deal_id:
+    person_id = memo_data.get("hubspot_contact_id")
+    if not deal_id and not person_id:
         return {}
+    client = pipedrive_client(conn)
+    if client is None:
+        return {}
+    from app.services.pipedrive.page_context import person_names
+    from app.services.pipedrive.search import PipedriveSearchService
+
     names = _spec_names_by_object(field_specs)
-    keys = names.get("deals") or []
-    meta = conn.get("metadata") or {}
-    api_domain = meta.get("api_domain")
-    if not api_domain or not conn.get("access_token"):
-        return {}
-    try:
-        from datetime import datetime
-
-        from app.services.pipedrive.client import PipedriveClient
-        from app.services.pipedrive.search import PipedriveSearchService
-
-        expires_at = None
-        if conn.get("token_expires_at"):
-            try:
-                expires_at = datetime.fromisoformat(str(conn["token_expires_at"]).replace("Z", "+00:00"))
-            except Exception:
-                pass
-        client = PipedriveClient(
-            api_domain=api_domain,
-            access_token=conn["access_token"],
-            refresh_token=conn.get("refresh_token"),
-            token_expires_at=expires_at,
-        )
-        deal = await PipedriveSearchService(client).get_deal(str(deal_id))
-        if not deal:
-            return {}
-        if keys:
-            deal = {k: deal[k] for k in keys if k in deal and deal[k] not in (None, "")}
-        return {"deals": deal} if deal else {}
-    except Exception as e:
-        logger.warning(
-            "Could not load existing Pipedrive deal",
-            extra=log_domain(DOMAIN_EXTRACTION, "existing_crm_load_failed", object_type="deals", error=str(e)),
-        )
-        return {}
+    search = PipedriveSearchService(client)
+    existing: dict[str, dict[str, Any]] = {}
+    if deal_id:
+        try:
+            deal = await search.get_deal(str(deal_id))
+            keys = names.get("deals") or []
+            if deal and keys:
+                deal = {k: deal[k] for k in keys if k in deal and deal[k] not in (None, "")}
+            if deal:
+                existing["deals"] = deal
+        except Exception as e:
+            logger.warning(
+                "Could not load existing Pipedrive deal",
+                extra=log_domain(DOMAIN_EXTRACTION, "existing_crm_load_failed", object_type="deals", error=str(e)),
+            )
+    if person_id:
+        try:
+            person = await search.get_person(str(person_id))
+            if person:
+                first, last, _display = person_names(person)
+                contact = {k: person[k] for k in names.get("contacts") or [] if k in person and person[k] not in (None, "")}
+                # HubSpot-shaped, as the prompt and the glossary read a contact's name.
+                contact.update({k: v for k, v in (("firstname", first), ("lastname", last)) if v})
+                if contact:
+                    existing["contacts"] = contact
+        except Exception as e:
+            logger.warning(
+                "Could not load existing Pipedrive person",
+                extra=log_domain(DOMAIN_EXTRACTION, "existing_crm_load_failed", object_type="contacts", error=str(e)),
+            )
+    return existing
 
 
 async def load_existing_crm_values(

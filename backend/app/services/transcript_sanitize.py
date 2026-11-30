@@ -157,11 +157,18 @@ def collect_sanitize_terms(
     existing_values: Optional[dict[str, Any]] = None,
     extra_names: Optional[list[str]] = None,
 ) -> list[EntityTerm]:
-    """Glossary + CRM/page names (contact, company, deal) + caller."""
+    """Glossary + CRM/page names (contact, company, deal) + caller. `extra_names` is positional, as
+    role_hints_from_context reads it: the salesperson's name, then the company they sell for. The salesperson goes in
+    as the caller, never as one more person the call could be with."""
+    extras = list(extra_names or [])
     return merge_terms(
         terms_from_glossary(glossary),
         terms_from_existing_values(existing_values),
-        build_page_terms(extra_names=extra_names or []),
+        build_page_terms(
+            caller_name=extras[0] if extras else None,
+            seller_company=extras[1] if len(extras) > 1 else None,
+            extra_names=[n for n in extras[2:] if n],
+        ),
     )
 
 
@@ -172,11 +179,12 @@ def role_hints_from_context(
     contacts = (existing_values or {}).get("contacts") or {}
     companies = (existing_values or {}).get("companies") or {}
     deals = (existing_values or {}).get("deals") or {}
-    extras = [n for n in (extra_names or []) if n]
+    # Positional: the salesperson's name, then their company (either may be missing).
+    extras = list(extra_names or [])
     contact = f"{contacts.get('firstname') or ''} {contacts.get('lastname') or ''}".strip()
     return {
-        "rep_name": extras[0] if extras else "",
-        "seller_company": extras[1] if len(extras) > 1 else "",
+        "rep_name": str(extras[0] or "") if extras else "",
+        "seller_company": str(extras[1] or "") if len(extras) > 1 else "",
         "contact_name": contact,
         "company_name": str(companies.get("name") or ""),
         "deal_name": str(deals.get("dealname") or deals.get("name") or ""),
@@ -821,7 +829,8 @@ def sanitize_transcript_now(
 
     glossary = GlossaryService(supabase).user_glossary(user_id)
     profile = load_stt_profile(supabase, user_id)
-    extra = [n for n in (profile.get("full_name"), profile.get("company_name")) if n]
+    # Positional (the salesperson, then their company), as collect_sanitize_terms and role_hints read it.
+    extra = [profile.get("full_name"), profile.get("company_name")]
     langs = profile.get("stt_languages") or ["es"]
     spoken = langs[0] if langs else "es"
     cleaned, _ = prepare_transcript_for_extraction(
