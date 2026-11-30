@@ -326,6 +326,8 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
   const [notes, setNotesState] = useState("");
   const notesRef = useRef("");
   const [contact, setContact] = useState<MeetingDraft["contact"] | null>(null);
+  /** The recording is saved on a deal or company from the page (its draft's `record`): with no contact either, the island warns. */
+  const [onRecord, setOnRecord] = useState(false);
   /** While recording: the rep's search for who the call is with (the island's picker), and the draft whose contact the rep
    * picked, which a CRM page read later never replaces. */
   const [contactSearch, setContactSearch] = useState<{ query: string; results: PostCallContact[]; busy: boolean } | null>(null);
@@ -1513,6 +1515,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
     const draft = currentDraft();
     draftRef.current = null;
     setContact(null);
+    setOnRecord(false);
     if (saveTimerRef.current) {
       window.clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
@@ -1628,6 +1631,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
     draftRef.current = null;
     phoneDraftRef.current = null;
     setContact(null);
+    setOnRecord(false);
     clearNotes();
     updateTranscript(EMPTY_MEETING_TRANSCRIPT);
     setPhase("idle");
@@ -1796,6 +1800,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
       contactPickedRef.current = null;
       setContactSearch(null);
       setContact(callContact);
+      setOnRecord(Boolean(record));
       typeOptionsRef.current = [];
       proposalRef.current = { attempts: 0, total: 0, lastConfident: false, busy: false };
       allTypesRef.current = null;
@@ -2239,7 +2244,10 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
             draft.contact = found;
             setContact(found);
           }
-          if (draft && !draft.record && record && !invited) draft.record = record;
+          if (draft && !draft.record && record && !invited) {
+            draft.record = record;
+            setOnRecord(true);
+          }
         })
         .catch(() => {
           // No name: the island keeps showing the app.
@@ -2415,6 +2423,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
     // The deal or company came with the old contact (a page that was open): it is not this person's.
     delete draft.record;
     setContact(next);
+    setOnRecord(false);
     reportCallStep("recording-contact", { by: "island pick", contactFrom: "rep", contact: next?.hubspotId ?? null, deal: null, company: null });
   };
   const contactCommandRef = useRef(contactCommand);
@@ -2424,8 +2433,8 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
     const bridge = getDesktopBridge();
     if (!bridge) return;
     const offer = phase === "live" && Boolean(connected) && !vocifyCallRef.current;
-    bridge.shell.setState({ recordingContact: offer ? { id: contact?.hubspotId ?? null, contacts: candidates, search: contactSearch } : null });
-  }, [phase, connected, contact, candidates, contactSearch]);
+    bridge.shell.setState({ recordingContact: offer ? { id: contact?.hubspotId ?? null, record: onRecord, contacts: candidates, search: contactSearch } : null });
+  }, [phase, connected, contact, onRecord, candidates, contactSearch]);
   const turnRowsRef = useRef(new RowMemo<MeetingDisplayTurn, MeetingDisplayTurn>());
   const turns = useMemo(
     () => turnRowsRef.current.update(meetingRows(transcript), `${language}|${team.key}`, (turn) => withTeam({ ...turn, label: meetingLabelIn(turn.label, language) }, team)),
