@@ -11,6 +11,7 @@ import { Sheet, SheetPortal } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FollowupCard } from "@/components/dashboard/FollowupCard";
 import { BriefLines } from "@/components/dashboard/memos/ContactBrief";
+import { ContactPrep } from "@/features/preps/components/ContactPrep";
 import { useHomeColumn } from "@/components/dashboard/HomeColumn";
 import { useAuth } from "@/features/auth";
 import { companyApi } from "@/features/company/api";
@@ -444,6 +445,8 @@ function PanelBody({
           <BriefLines brief={brief} loadingText={copy.teamLoading || BRIEF_LOADING} />
         </section>
       ) : null}
+
+      {kind !== "confirm" && contactId && !inReview ? <ContactPrep contactId={contactId} name={first || name} /> : null}
 
       {filled === "primary" && !onCall ? (
         <div className="mt-5">

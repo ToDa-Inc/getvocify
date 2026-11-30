@@ -80,6 +80,8 @@ class TurnRequest(BaseModel):
     latest_turn: str = Field(..., max_length=4000)
     sales_motion_key: Optional[str] = Field(default=None, max_length=64)
     call_id: Optional[str] = Field(default=None, max_length=128)
+    # The call's contact: the objections of a preparation for them are matched first.
+    contact_id: Optional[str] = Field(default=None, max_length=128)
     # What the client saw as the check started (which rule fired it, how long their audio was quiet, how long since
     # the words changed): only logged, after the known keys are checked. Never used to decide anything.
     timing: Optional[dict] = Field(default=None)
@@ -352,6 +354,24 @@ async def suggest_objection_handling(
     )
 
 
+async def _with_prep_objections(
+    supabase: Client, user_id: str, contact_id: Optional[str], custom: Optional[dict],
+) -> Optional[dict]:
+    """The turn check's objections with those of the contact's preparation first (the card reads them first too). The
+    company is the one the type's lookup learned; unknown, or no preparation: unchanged. Never raises."""
+    company_id = playbook_objections.company_of(user_id)
+    if not contact_id or not company_id:
+        return custom
+    try:
+        prep = (await live_context.cached(
+            ("prep", company_id, contact_id), lambda: call_preps.read_for_brain(supabase, company_id, contact_id),
+        )).value
+    except Exception:
+        return custom
+    own = playbook_objections.custom_entries(call_preps.snapshot(None, prep)) if prep else {}
+    return {**own, **(custom or {})} or None
+
+
 @router.post("/turn")
 async def check_turn(
     body: TurnRequest,
@@ -370,6 +390,7 @@ async def check_turn(
         custom = demo.custom
     else:
         custom = await run_in_threadpool(playbook_objections.custom_for, supabase, user_id, motion) if motion else None
+        custom = await _with_prep_objections(supabase, user_id, (body.contact_id or "").strip() or None, custom)
     started = time.perf_counter()
     reading = await turn.read_turn(body.transcript_window, body.latest_turn, custom)
     # The card that may follow reads its context next: have it ready (a worker thread, after this response).

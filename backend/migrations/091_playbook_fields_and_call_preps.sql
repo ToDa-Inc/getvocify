@@ -4,10 +4,12 @@
 --    gets for the call's contact. Not versioned, like `conduct` (087): a change applies to the next call.
 --      crm_fields  [{"object": "contacts" | "companies" | "deals", "name": "<property>"}], at most 8. NULL = none.
 --
--- 2. Preparations (`call_preps`): how to run ONE sale, a text read into steps, objections, what to find out and
---    «Cómo trabajamos». Assigned to a CRM contact, and optionally to one calendar meeting with them (then it applies
---    only around `event_start`). While it applies it replaces the call type's playbook for the brain. Archived, never
---    deleted, so a past call's preparation can still be read.
+-- 2. Preparations (`call_preps`): how to run ONE sale, built by Vocify from what the rep loads about the client
+--    (`source_text`) and the call type it would run on (`motion_key`): steps with their questions, objections, what to
+--    find out, «Cómo trabajamos» and `context` (the client's facts the brain may cite). Assigned to a CRM contact, and
+--    optionally to one calendar meeting with them (then it applies only around `event_start`). While it applies it
+--    replaces the call type's playbook for the brain. Archived, never deleted, so a past call's preparation can still
+--    be read.
 --
 -- Read and written by the backend (service role) with plain selects, inserts and updates: no function changes, so the
 -- app works the same until this is applied (the new tab and section then say they cannot save).
@@ -24,6 +26,8 @@ CREATE TABLE IF NOT EXISTS call_preps (
   created_by UUID,
   name TEXT NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
   source_text TEXT NOT NULL CHECK (char_length(source_text) <= 20000),
+  context JSONB NOT NULL DEFAULT '[]'::jsonb,
+  motion_key TEXT,
   steps JSONB NOT NULL DEFAULT '[]'::jsonb,
   objections JSONB NOT NULL DEFAULT '[]'::jsonb,
   qualification JSONB NOT NULL DEFAULT '[]'::jsonb,

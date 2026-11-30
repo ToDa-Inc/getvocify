@@ -1,9 +1,10 @@
 """Preparations: how to run ONE sale, written by the rep or the manager (migration 091, table `call_preps`).
 
-A preparation is any text (a document, pasted notes, a dictated note) turned into a playbook of its own: steps, objections
-and what to find out by the playbook import (structure.structure_source), and «Cómo trabajamos» (goal, other good
-outcomes, when to stop, criteria, situations) by one model reading. It is assigned to a CRM contact, and optionally to one
-calendar meeting with them.
+A preparation is BUILT by Vocify from what the rep loads about one client (a regulation, a document of theirs, notes) and
+the call type the call would run on (its «molde»: steps, what to find out, objections, «Cómo trabajamos»): the molde made
+specific to this client, with its own steps (each with the question to ask), objections, what to find out, «Cómo
+trabajamos» and `context`, the client's facts the brain may cite (source "client"). It is assigned to a CRM contact, and
+optionally to one calendar meeting with them.
 
 While a call with that contact runs, the preparation REPLACES the call type's playbook for the brain (Dani, 2026-11-30):
 its steps, what to find out and «Cómo trabajamos» take the type's place, its objections come first, and the company's
@@ -31,8 +32,8 @@ MAX_NAME = 80
 MEETING_BEFORE = timedelta(hours=2)
 MEETING_AFTER = timedelta(hours=3)
 _MISSING_MARKERS = ("does not exist", "could not find", "pgrst205", "42p01")
-COLUMNS = ("id,company_id,created_by,name,source_text,steps,objections,qualification,conduct,contact_id,contact_name,"
-           "calendar_event_id,event_title,event_start,archived_at,created_at,updated_at")
+COLUMNS = ("id,company_id,created_by,name,source_text,context,motion_key,steps,objections,qualification,conduct,contact_id,"
+           "contact_name,calendar_event_id,event_title,event_start,archived_at,created_at,updated_at")
 
 
 class PrepsUnavailable(Exception):
@@ -47,54 +48,148 @@ def _is_missing_table(exc: Exception) -> bool:
 
 
 def name_from(text: str) -> str:
-    """The first line of the text, without markdown marks, as the preparation's name."""
+    """The first line of the text (or a file's name without its extension), without markdown marks, as the name."""
+    import re
+
     for line in (text or "").splitlines():
-        line = " ".join(line.strip().lstrip("#").strip().split())
+        line = " ".join(re.sub(r"\.(pdf|txt|md|m4a|mp3|wav)$", "", line.strip(), flags=re.IGNORECASE).lstrip("#").strip().split())
         if line:
             return line[:MAX_NAME]
     return "Preparación"
 
 
-# ---------- reading a text into a preparation ----------
+# ---------- building a preparation from what the rep loads ----------
 
-CONDUCT_SYSTEM = """You turn a sales rep's PREPARATION for one sale into «Cómo trabajamos»: how Vocify's live assistant
-must decide during the calls of THIS sale. Use ONLY what the preparation says; leave a field empty rather than invent.
+MAX_STEPS = 8
+MAX_QUALIFICATION = 8
+MAX_OBJECTIONS = 8
+MAX_FACTS = 12
+MAX_FACT = 240
 
-- goal: what the call is for, in one sentence.
-- also_good: other outcomes that count as a good call.
-- stop_when: when to stop pursuing the goal in the call.
-- criteria: at most 8 lines, each "cuando … → …", from what the preparation says to do or not to do.
-- situations: moments the preparation describes, each {name, when, do, example, avoid}; example only when the
-  preparation gives the words, else "".
-Write in the language of the preparation. Return JSON only:
-{"goal": "", "also_good": "", "stop_when": "", "criteria": [""], "situations": [{"name": "", "when": "", "do": "", "example": "", "avoid": ""}]}"""
+BUILD_SYSTEM = """You build the PREPARATION a sales rep takes into the calls of ONE sale. You get:
+- MOLDE: how this company runs this kind of call (its call type: steps, what to find out, objections and «Cómo
+  trabajamos»). It may be empty.
+- OFFER and COMPANY KNOWLEDGE: what the company sells and which situation calls for what.
+- MATERIAL: what the rep loaded about this client (a regulation, a document of theirs, notes, the kind of organisation).
+
+Apply the MOLDE to the MATERIAL: the molde's way of working made specific to THIS client. Never invent: a fact about the
+client comes only from MATERIAL, a fact about the company only from OFFER and COMPANY KNOWLEDGE.
+0. name: who this preparation is for, at most 5 words, from MATERIAL (the client's name and, when it helps, the subject:
+   «INDOTEL, calidad y estadística»).
+1. context: the facts of this client the assistant may cite in the call, each at most 30 words, numbers, names and dates
+   exactly as MATERIAL writes them. "approx": true when MATERIAL says it is approximate, unconfirmed or to be checked.
+   When MATERIAL says that of all of it («información aproximada, confirmar»), EVERY fact has "approx": true and no
+   fact repeats that remark. Only facts that matter for this sale; at most 12.
+2. steps: as many as THIS client needs, from 2 to 8: the molde's steps in its order, one split in two when the material
+   gives each part its own weight (two regulations, two areas), one left out when the material makes it pointless.
+   No molde: the steps a consultative conversation with this client needs. Each step: step_id (snake_case), label (at
+   most 5 words), criterion (when the rep has done it, at most 25 words, about this client) and example: the question
+   the rep asks in this step, at most 25 words, built on THIS client's material (its rules, deadlines, areas, words), a
+   question about how they work, never stating a fact MATERIAL does not give. When a fact is approximate the question
+   checks it. Use the form of address the molde uses (tú or usted); with no molde, tú.
+3. qualification: what to find out with this client, at most 8, each {criterion_id, label (at most 5 words), good (a
+   good answer for this client, at most 25 words)}.
+4. objections: the molde's objections that can come up with this client, plus one the MATERIAL itself points to (a
+   deadline, a change, a constraint it names), never one you imagine; at most 8,
+   each {id, category ("price", "timing", "authority", "competitor", "status_quo", "trust" or "custom"), label, trigger
+   (their likely words), guidance (what to do, at most 30 words)}.
+5. conduct: «Cómo trabajamos» for this sale: {goal, also_good, stop_when, criteria ["cuando … → …", at most 8],
+   situations [{name, when, do, example, avoid}, at most 4]}, the molde's adjusted to this client.
+Write in the language of the MATERIAL. Return JSON only with keys name, context, steps, qualification, objections, conduct."""
 
 
-async def read_text(text: str, *, motion_key: str = "closing", lang: str = "es", llm: Any = None) -> dict:
-    """{steps, objections, qualification, conduct} for one text. The playbook import never raises; a failed «Cómo
-    trabajamos» reading leaves conduct None (the steps and objections still make a preparation)."""
-    import asyncio
+def _slug(value: Any, fallback: str) -> str:
+    import re
+    import unicodedata
 
-    from app.services.playbooks.structure import structure_source
+    plain = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode().lower()
+    return (re.sub(r"[^a-z0-9]+", "_", plain).strip("_") or fallback)[:60]
 
-    async def conduct_of() -> Optional[dict]:
-        try:
-            from app.services.llm import LLMClient
 
-            raw = await (llm or LLMClient()).chat_json(
-                [{"role": "system", "content": CONDUCT_SYSTEM}, {"role": "user", "content": text}], temperature=0.0)
-            return conduct_mod.normalize(raw)
-        except Exception:
-            logger.warning("preparation: «Cómo trabajamos» reading failed", exc_info=True)
-            return None
+def _text(value: Any, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
 
-    structured, conduct = await asyncio.gather(structure_source(text, motion_key, lang, llm=llm), conduct_of())
-    return {
-        "steps": [{k: s[k] for k in ("step_id", "label", "criterion") if s.get(k)} for s in structured.get("steps") or []],
-        "objections": list(structured.get("objections") or []),
-        "qualification": list(structured.get("qualification") or []),
-        "conduct": conduct,
-    }
+
+def molde_text(snapshot: Optional[dict], conduct: Optional[dict]) -> str:
+    """The call type a preparation starts from, as the builder reads it: its steps, what to find out, its own objections
+    and «Cómo trabajamos». "" when the company has none."""
+    from app.services.copilot import live_brain as brain
+
+    if not snapshot:
+        return conduct_mod.brain_text(conduct, "") if conduct else ""
+    own = [e for e in snapshot.get("entries") or [] if isinstance(e, dict) and e.get("guidance")]
+    objections = "\n".join(f"- {_text(e.get('label') or e.get('category'), 80)}: {_text(e.get('guidance'), 300)}" for e in own)
+    parts = [f"CALL TYPE: {_text(snapshot.get('name') or snapshot.get('sales_motion_key'), 80)}",
+             brain.steps_block(snapshot), brain.qualification_block(snapshot)]
+    if objections:
+        parts.append("OBJECTIONS\n" + objections)
+    if conduct:
+        parts.append(conduct_mod.brain_text(conduct, ""))
+    return "\n\n".join(p for p in parts if p)
+
+
+def _numbers_in(text: str) -> set[str]:
+    import re
+
+    return set(re.findall(r"\d+(?:[.,]\d+)?", text or ""))
+
+
+def normalize_built(raw: Any, material: str) -> dict:
+    """The model's preparation, kept to its shape and limits. A client fact with a number the material does not have is
+    dropped: the brain cites these facts as true. Pure."""
+    raw = raw if isinstance(raw, dict) else {}
+    known = _numbers_in(material)
+    context = []
+    for item in raw.get("context") or []:
+        text = _text(item.get("text") or item.get("fact") if isinstance(item, dict) else item, MAX_FACT)
+        if text and _numbers_in(text) <= known:
+            context.append({"text": text, "approx": bool(isinstance(item, dict) and item.get("approx"))})
+    steps, seen = [], set()
+    for i, item in enumerate(raw.get("steps") or []):
+        if not isinstance(item, dict) or not _text(item.get("label"), 80):
+            continue
+        sid = _slug(item.get("step_id") or item.get("label"), f"paso_{i + 1}")
+        if sid in seen:
+            continue
+        seen.add(sid)
+        steps.append({"step_id": sid, "label": _text(item.get("label"), 80), "criterion": _text(item.get("criterion"), 400),
+                      "example": _text(item.get("example"), 300)})
+    qualification, seen = [], set()
+    for i, item in enumerate(raw.get("qualification") or []):
+        if not isinstance(item, dict) or not _text(item.get("label"), 80):
+            continue
+        cid = _slug(item.get("criterion_id") or item.get("label"), f"dato_{i + 1}")
+        if cid in seen:
+            continue
+        seen.add(cid)
+        qualification.append({"criterion_id": cid, "label": _text(item.get("label"), 80), "good": _text(item.get("good"), 300)})
+    objections, seen = [], set()
+    for i, item in enumerate(raw.get("objections") or []):
+        if not isinstance(item, dict) or not _text(item.get("guidance"), 400):
+            continue
+        oid = _slug(item.get("id") or item.get("label"), f"objecion_{i + 1}")
+        if oid in seen:
+            continue
+        seen.add(oid)
+        category = item.get("category") if item.get("category") in ("price", "timing", "authority", "competitor", "status_quo",
+                                                                     "trust") else "custom"
+        objections.append({"id": oid, "category": category, "label": _text(item.get("label"), 80),
+                           "trigger": _text(item.get("trigger"), 200), "guidance": _text(item.get("guidance"), 400)})
+    conduct = conduct_mod.normalize(raw.get("conduct")) if isinstance(raw.get("conduct"), dict) else None
+    return {"name": _text(raw.get("name"), MAX_NAME), "context": context[:MAX_FACTS], "steps": steps[:MAX_STEPS], "qualification": qualification[:MAX_QUALIFICATION],
+            "objections": objections[:MAX_OBJECTIONS], "conduct": conduct}
+
+
+async def build(material: str, *, molde: str, offer: str, knowledge: str, llm: Any = None) -> dict:
+    """{name, context, steps, qualification, objections, conduct} for one sale: the call type (`molde`) applied to what the rep
+    loaded (`material`). Raises when the model cannot be reached (the caller answers 502)."""
+    from app.services.llm import LLMClient
+
+    user = (f"MOLDE:\n{molde or '(none)'}\n\nOFFER:\n{offer or '(none)'}\n\n{knowledge or 'COMPANY KNOWLEDGE: (none)'}\n\n"
+            f"MATERIAL:\n{material}")
+    raw = await (llm or LLMClient()).chat_json(
+        [{"role": "system", "content": BUILD_SYSTEM}, {"role": "user", "content": user}], temperature=0.0)
+    return normalize_built(raw, material)
 
 
 # ---------- store ----------
@@ -273,13 +368,25 @@ def brain_context(base: Any, prep: Optional[dict]) -> Any:
     if not prep:
         return base
     return dataclasses.replace(base, snapshot=snapshot(base.snapshot, prep), conduct=prep.get("conduct") or None,
-                               playbook_version_id=f"prep:{prep.get('id')}")
+                               playbook_version_id=f"prep:{prep.get('id')}", client=client_block(prep))
+
+
+CLIENT_HEADER = ("THIS CLIENT, FROM THE PREPARATION (what the rep loaded about this client before the call; cite it with "
+                 'source id "client"; never say they said it in this call; a line marked approximate is to be checked, '
+                 "not stated):")
+
+
+def client_block(prep: dict) -> str:
+    """The preparation's client facts as the brain's source block; "" when it has none. Pure."""
+    rows = [f"- {_text(c.get('text'), MAX_FACT)}" + (" (approximate)" if c.get("approx") else "")
+            for c in prep.get("context") or [] if isinstance(c, dict) and _text(c.get("text"), MAX_FACT)]
+    return CLIENT_HEADER + "\n" + "\n".join(rows) if rows else ""
 
 
 def public(row: dict) -> dict:
     """A row as the API returns it."""
     return {
-        "id": row.get("id"), "name": row.get("name"), "text": row.get("source_text"),
+        "id": row.get("id"), "name": row.get("name"), "text": row.get("source_text"), "context": row.get("context") or [],
         "steps": row.get("steps") or [], "objections": row.get("objections") or [],
         "qualification": row.get("qualification") or [], "conduct": row.get("conduct"),
         "contact": {"id": row["contact_id"], "name": row.get("contact_name")} if row.get("contact_id") else None,

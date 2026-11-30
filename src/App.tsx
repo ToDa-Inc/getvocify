@@ -23,7 +23,6 @@ import InviteAcceptPage from "./pages/auth/InviteAcceptPage";
 import TeamPage from "./pages/dashboard/TeamPage";
 import { InsightsRoute, ManagerOnly, RepOnly } from "./pages/dashboard/headOfSalesRoutes";
 import SalesProcessPage from "./pages/dashboard/SalesProcessPage";
-import PreparationsPage from "./pages/dashboard/PreparationsPage";
 import TeamRepDetailPage from "./pages/dashboard/TeamRepDetailPage";
 import CoachPage from "./pages/dashboard/CoachPage";
 import ReportPage from "./pages/dashboard/ReportPage";
@@ -237,7 +236,6 @@ const App = () => (
               {/* Playbook: the editor (Head of Sales); a member lands on the Coaching tab. Its health and objections are in Equipo. */}
               <Route path="playbook" element={<ManagerOnly><SalesProcessPage /></ManagerOnly>} />
               <Route path="process" element={<MovedTo pathname="/dashboard/playbook" />} />
-              <Route path="preparations" element={<PreparationsPage />} />
               {/* The playbook editor left Ajustes; outside the settings layout so its tab guard does not bounce the old URL first. */}
               <Route path="settings/playbooks" element={<Navigate to="/dashboard/playbook" replace />} />
               <Route path="insights/rep/:userId" element={<TeamRepDetailPage />} />

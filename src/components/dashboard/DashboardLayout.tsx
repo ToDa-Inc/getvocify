@@ -10,7 +10,6 @@ import {
   Phone,
   Users,
   GraduationCap,
-  FileText,
   type LucideIcon,
   Workflow,
 } from "lucide-react";
@@ -45,7 +44,6 @@ const NAV_ICONS: Record<NavItemId, LucideIcon> = {
   home: Home,
   process: Workflow,
   insights: Users,
-  preps: FileText,
   coach: GraduationCap,
   settings: Settings,
 };

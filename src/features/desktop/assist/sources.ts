@@ -69,6 +69,7 @@ export function readTurn(context: AssistContext, signal: AbortSignal, timing?: C
         latest_turn: context.latestTurn,
         ...(context.typeKey && { sales_motion_key: context.typeKey }),
         ...(context.callId && { call_id: context.callId }),
+        ...(context.contactId && { contact_id: context.contactId }),
         ...(timing && { timing }),
       },
       { signal, timeoutMs: 2500 },

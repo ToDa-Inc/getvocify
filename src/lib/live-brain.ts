@@ -664,7 +664,6 @@ export type LiveContact = {
   first: boolean;
   lines: string[];
   prep?: { name: string; goal: string | null } | null;
-  prep_state?: "creating" | "error" | null;
   fields?: { label: string; value: string }[];
 };
 
@@ -673,13 +672,11 @@ export function contactContext(
   contact: LiveContact | null,
   prep: { name: string; conduct?: { goal?: string } | null } | null | undefined,
   fields: { label: string; value: string }[] | null | undefined,
-  prepState: "creating" | "error" | null = null,
 ): LiveContact | null {
   if (!contact) return null;
   return {
     ...contact,
     prep: prep ? { name: prep.name, goal: prep.conduct?.goal?.trim() || null } : null,
-    prep_state: prepState,
     fields: (fields ?? []).filter((f) => f.label.trim() && f.value.trim()).map(({ label, value }) => ({ label, value })),
   };
 }

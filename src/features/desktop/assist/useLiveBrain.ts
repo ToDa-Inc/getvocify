@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { playbooksApi } from "@/features/playbooks/api";
 import { fieldValuesKey } from "@/features/playbooks/keys";
 import { prepForContactKey, prepsApi } from "@/features/preps/api";
@@ -813,29 +813,8 @@ export function useLiveBrain(
   const clearAsk = useCallback((which: "responder" | "recap") => setAsks((a) => ({ ...a, [which]: null })), []);
 
   // ---- what the island asks for ----
-  // ---- a preparation for this contact, written in the island ----
-  const queryClient = useQueryClient();
-  const [prepState, setPrepState] = useState<"creating" | "error" | null>(null);
-  const contactRef = useRef({ id: call.contactId ?? null, name: call.contactName ?? null });
-  contactRef.current = { id: call.contactId ?? null, name: call.contactName ?? null };
-  const createPrep = useCallback(
-    async (text: string) => {
-      const { id, name } = contactRef.current;
-      if (!id || !text.trim()) return;
-      setPrepState("creating");
-      try {
-        await prepsApi.create({ text: text.slice(0, 20000), contact: { id, name } });
-        await queryClient.invalidateQueries({ queryKey: prepForContactKey(id) });
-        setPrepState(null);
-      } catch {
-        setPrepState("error");
-      }
-    },
-    [queryClient],
-  );
-
-  const handlersRef = useRef({ responder, preguntar, resumen, tickItem, untickItem, dismiss, rewrite, askStep, islandEvent, createPrep });
-  handlersRef.current = { responder, preguntar, resumen, tickItem, untickItem, dismiss, rewrite, askStep, islandEvent, createPrep };
+  const handlersRef = useRef({ responder, preguntar, resumen, tickItem, untickItem, dismiss, rewrite, askStep, islandEvent });
+  handlersRef.current = { responder, preguntar, resumen, tickItem, untickItem, dismiss, rewrite, askStep, islandEvent };
   useEffect(() => {
     if (!flag) return;
     return getDesktopBridge()?.shell.onLiveAction?.((action) => {
@@ -856,7 +835,6 @@ export function useLiveBrain(
         case "ask_step": return id && (action.kind === "step" || action.kind === "data") ? void h.askStep(action.kind, id) : undefined;
         case "responder_turn": return typeof action.turn_id === "string" && action.turn_id ? h.responder(action.turn_id) : undefined;
         case "event": return h.islandEvent(action);
-        case "create_prep": return typeof action.text === "string" ? void h.createPrep(action.text) : undefined;
         default: return undefined;
       }
     });
@@ -916,8 +894,8 @@ export function useLiveBrain(
     retry: false,
   });
   const contact = useMemo(
-    () => contactContext(contactBrief(call.contactName, contactId ? activity.data : null), prep, fieldValues.data?.values, prepState),
-    [call.contactName, contactId, activity.data, prep, fieldValues.data, prepState],
+    () => contactContext(contactBrief(call.contactName, contactId ? activity.data : null), prep, fieldValues.data?.values),
+    [call.contactName, contactId, activity.data, prep, fieldValues.data],
   );
 
   // ---- the island: the whole state, throttled and as changes ----
