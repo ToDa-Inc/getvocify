@@ -238,7 +238,7 @@ that part. You are not told the rep's name: never write one, neither a blank nor
 Movertis…», not «Soy [tu nombre] de Movertis…»), unless the conversation has called the rep by it.
 
 Notes on the data: a fact about the product, prices, customers or results only when the SOURCES say it ("source": the
-entry id as written before " · ", "offer" or "knowledge"; "source_quote": the verbatim text of the SOURCES); otherwise
+entry id as written before " · ", "offer", "knowledge" or "crm"; "source_quote": the verbatim text of the SOURCES); otherwise
 "source" is "context" and "source_quote" is "". A card never names a day, a date or an hour of its own: the rep agrees
 them with the prospect. It may repeat one already said in the call, as the CALENDAR names it."""
 KINDS = ("answer", "deepen", "redirect", "advance", "none")
@@ -378,7 +378,8 @@ GOODBYES = ("hasta luego", "hasta mañana", "hasta pronto", "hasta otra", "adió
 GOODBYE_TAIL_WORDS, AFTER_GOODBYE_SUBSTANCE = 8, 4
 BACKCHANNEL_MAX_WORDS, SIGNAL_MAX_WORDS, SIGNAL_MAX_SUBSTANCE = 5, 6, 3
 TITLE_WORDS = 14
-SOURCE_BLOCKS = ("OFFER (", "COMPANY KNOWLEDGE (", "EARLIER CALLS", "APPROVED ANSWERS", "STEPS (", "WHAT TO FIND OUT")
+SOURCE_BLOCKS = ("OFFER (", "COMPANY KNOWLEDGE (", "EARLIER CALLS", "CRM FIELDS OF THIS CONTACT (", "APPROVED ANSWERS", "STEPS (",
+                 "WHAT TO FIND OUT")
 LINE_BLOCKS = ("APPROVED ANSWERS", "STEPS (", "WHAT TO FIND OUT")  # one entry per line: a quote points at its line
 CALENDAR_DAYS = 28  # the days the reading sees with their weekdays
 DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
@@ -574,7 +575,8 @@ def sources_text(ctx: Any, motion: Optional[str]) -> str:
     else:
         header = header.replace("GOAL:", "USUAL GOAL FOR THIS TYPE OF CALL (a starting point, not an obligation):", 1)
     return with_levels(header + "\n\n" + "\n\n".join([
-        brain.context_blocks(product_context=ctx.product_context, knowledge=ctx.knowledge, history=ctx.history, call_text=""),
+        brain.context_blocks(product_context=ctx.product_context, knowledge=ctx.knowledge, history=ctx.history, call_text="",
+                             crm=getattr(ctx, "crm", "")),
         brain.entries_block(ctx.snapshot) if ctx.snapshot else "",
         brain.steps_block(ctx.snapshot) if ctx.snapshot else "",
         brain.qualification_block(ctx.snapshot) if ctx.snapshot else "",
@@ -723,7 +725,7 @@ def source_blocks(sources: str) -> dict[str, str]:
 def entry_line(sources: str, source: str) -> str:
     """The whole SOURCES line of a playbook entry or step by its id, or "" when there is none."""
     source = source.strip()
-    if not source or source in ("context", "knowledge", "offer"):
+    if not source or source in ("context", "knowledge", "offer", "crm"):
         return ""
     for line in sources.splitlines():
         if line.strip().startswith(f"- {source} ·") or line.strip().startswith(f"{source} ·"):
@@ -738,7 +740,7 @@ def authorized_text(sources: str, card: dict) -> str:
     source = (card.get("source") or "").strip()
     quote = " ".join((card.get("source_quote") or "").split())
     parts = [blocks.get("OFFER (", "") if source == "offer" else blocks.get("COMPANY KNOWLEDGE (", "") if source == "knowledge"
-             else entry_line(sources, source)]
+             else blocks.get("CRM FIELDS OF THIS CONTACT (", "") if source == "crm" else entry_line(sources, source)]
     if len(quote.split()) >= SOURCE_QUOTE_WORDS:
         for header, block in blocks.items():
             if header in LINE_BLOCKS:
@@ -1014,7 +1016,7 @@ def _card_point(card: dict, call_id: str, turns: list[dict], now: float, labels:
     said = them[-1] if them else turns[-1]
     source = card["source"] if card["act"] == "answer" else None
     label = (labels.get(source) or labels.get(f"step:{source}")) if source else None
-    entry = bool(source and source not in ("offer", "knowledge") and label)
+    entry = bool(source and source not in ("offer", "knowledge", "crm") and label)
     return {
         "id": "card-" + hashlib.sha1(f"{call_id}|{now:.1f}|{card['say']}".encode()).hexdigest()[:12],
         "kind": "question" if source else "deepen",
@@ -1177,7 +1179,7 @@ async def read_card(body: Any, ctx: Any) -> dict:
         return finish(f"drop:{why}")
     replaces = pending["id"] if pending else None
     labels = brain.allowed_sources(ctx.snapshot, has_knowledge=bool(ctx.knowledge), has_offer=bool(ctx.product_context),
-                                   has_history=bool(ctx.history))
+                                   has_history=bool(ctx.history), has_crm=bool(getattr(ctx, "crm", "")))
     # The card appears when the reading ends, not when it was asked for: a reading of 4.1 s made its card look 4.1 s older
     # than it was to the next reading, and the 8 s it is given before another response replaces it were cut to 4.
     appears = now + (time.perf_counter() - started)

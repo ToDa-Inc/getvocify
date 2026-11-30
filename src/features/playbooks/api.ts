@@ -105,6 +105,12 @@ export type Conduct = {
   situations?: ConductSituation[];
 };
 
+/** «Campos»: a CRM field a call type reads (its object and its property name). */
+export type CrmObject = "contacts" | "companies" | "deals";
+export type CrmFieldRef = { object: CrmObject; name: string; label: string };
+/** A field's current value for one contact, the option's label when it has options. */
+export type CrmFieldValue = CrmFieldRef & { label: string; value: string };
+
 /** The `detail.code` of a 4xx, when the API sent one. */
 export function errorCode(error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;
@@ -143,6 +149,10 @@ export const playbooksApi = {
   practices: (key: string, goal?: string) =>
     api.get<{ practices: Practice[] }>(`${path(key)}/practices${goal ? `?goal=${encodeURIComponent(goal)}` : ""}`),
   saveConduct: (key: string, conduct: Conduct) => api.put<{ conduct: Conduct }>(`${path(key)}/conduct`, conduct),
+  fields: (key: string) => api.get<{ fields: CrmFieldRef[] }>(`${path(key)}/fields`),
+  saveFields: (key: string, fields: CrmFieldRef[]) => api.put<{ fields: CrmFieldRef[] }>(`${path(key)}/fields`, { fields }),
+  fieldValues: (key: string, contactId: string) =>
+    api.get<{ values: CrmFieldValue[] }>(`${path(key)}/fields/values?contact_id=${encodeURIComponent(contactId)}`),
   publish: (key: string) => api.post<{ motions: Record<string, MotionStatus> }>(`${path(key)}/publish`),
   // Waits on transcription (audio) and up to two model calls, well past the default 20 s.
   structure: (key: string, kind: SourceKind, payload: string, name?: string) =>

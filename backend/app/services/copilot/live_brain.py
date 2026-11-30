@@ -40,6 +40,7 @@ GENERIC_SOURCES = {
     "offer": "The rep's offer",
     "history": "Earlier calls with this contact",
     "call": "What the prospect said",
+    "crm": "CRM",
 }
 
 PRINCIPLE = """THE BRAIN'S PRINCIPLE
@@ -92,6 +93,8 @@ class BrainContext:
     playbook_version_id: Optional[str] = None
     # «Cómo trabajamos» of the call type (services/playbooks/conduct.py): read by the card brain only.
     conduct: Optional[dict] = None
+    # The current values of the type's «Campos» for the call's contact (services/playbooks/crm_fields.py brain_block).
+    crm: str = ""
 
 
 # ---------- how the call and the playbook are shown ----------
@@ -169,7 +172,7 @@ def labels_of(snapshot: Optional[dict]) -> dict[str, str]:
 
 
 def context_blocks(
-    *, product_context: Optional[str], knowledge: Optional[dict], history: Optional[str], call_text: str,
+    *, product_context: Optional[str], knowledge: Optional[dict], history: Optional[str], call_text: str, crm: str = "",
 ) -> str:
     """The parts that stay the same through a call come first (the provider reuses a prompt up to its first change)."""
     offer = (product_context or "").strip() or "(none provided)"
@@ -181,12 +184,17 @@ def context_blocks(
         parts.append(
             "EARLIER CALLS WITH THIS CONTACT (anticipate with it, never claim it was said in this call):\n" + history.strip()
         )
+    if crm.strip():
+        parts.append(crm.strip())
     return "\n\n".join(parts)
 
 
-def allowed_sources(snapshot: Optional[dict], *, has_knowledge: bool, has_offer: bool, has_history: bool) -> dict[str, str]:
+def allowed_sources(snapshot: Optional[dict], *, has_knowledge: bool, has_offer: bool, has_history: bool,
+                    has_crm: bool = False) -> dict[str, str]:
     """source id -> label shown on hover. Only what this reading actually has."""
     sources = {"call": GENERIC_SOURCES["call"]}
+    if has_crm:
+        sources["crm"] = GENERIC_SOURCES["crm"]
     if has_knowledge:
         sources["knowledge"] = GENERIC_SOURCES["knowledge"]
     if has_offer:
@@ -368,7 +376,7 @@ _SPOKEN = {
 
 def allowed_numbers(req: Any, ctx: "BrainContext") -> set[str]:
     """Every number the reading was given: the offer, knowledge, history, the playbook, today's date and the call so far."""
-    parts = [ctx.product_context, ctx.today, ctx.history or "", format_company_reference(ctx.knowledge)]
+    parts = [ctx.product_context, ctx.today, ctx.history or "", format_company_reference(ctx.knowledge), ctx.crm]
     parts += [dump_snapshot_text(ctx.snapshot)] + [t.text for t in req.turns]
     return set().union(*(numbers_in(part) for part in parts))
 

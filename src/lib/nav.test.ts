@@ -6,20 +6,21 @@ import { isManagerRole, isNavActive, navItemsFor, topBarActions, usesRepHome, ty
 const home: NavItem = { id: "home", labelKey: "navHome", path: "/dashboard" };
 const insights: NavItem = { id: "insights", labelKey: "navInsights", path: "/dashboard/insights" };
 const process: NavItem = { id: "process", labelKey: "navProcess", path: "/dashboard/playbook" };
+const preps: NavItem = { id: "preps", labelKey: "navPreps", path: "/dashboard/preparations" };
 const coach: NavItem = { id: "coach", labelKey: "navCoach", path: "/dashboard/coach" };
 const settings: NavItem = { id: "settings", labelKey: "navSettings", path: "/dashboard/settings" };
 
 describe("navItemsFor for a rep", () => {
-  it("gives a member Inicio, Coaching and Ajustes, with plans, when the workspace is off", () => {
+  it("gives a member Inicio, Coaching, Preparaciones and Ajustes, with plans, when the workspace is off", () => {
     assert.deepEqual(navItemsFor({ role: "member", repWorkspace: false }), {
-      items: [home, coach, settings],
+      items: [home, coach, preps, settings],
       showPlans: true,
     });
   });
 
-  it("gives a member the same three places, without plans, in the workspace (Inicio, never Hoy)", () => {
+  it("gives a member the same places, without plans, in the workspace (Inicio, never Hoy)", () => {
     assert.deepEqual(navItemsFor({ role: "member", repWorkspace: true }), {
-      items: [home, coach, settings],
+      items: [home, coach, preps, settings],
       showPlans: false,
     });
   });
@@ -27,7 +28,7 @@ describe("navItemsFor for a rep", () => {
   it("has no Playbook or Conversaciones item: the playbook is a tab of Coaching, conversations live in Inicio", () => {
     for (const repWorkspace of [false, true]) {
       const ids = navItemsFor({ role: "member", repWorkspace }).items.map((item) => item.id);
-      assert.deepEqual(ids, ["home", "coach", "settings"]);
+      assert.deepEqual(ids, ["home", "coach", "preps", "settings"]);
     }
   });
 
@@ -39,11 +40,11 @@ describe("navItemsFor for a rep", () => {
 });
 
 describe("navItemsFor for the Head of Sales", () => {
-  it("is Inicio, Equipo, Playbook and Ajustes, whatever the flags", () => {
+  it("is Inicio, Equipo, Playbook, Preparaciones and Ajustes, whatever the flags", () => {
     for (const role of ["owner", "admin"]) {
       for (const repWorkspace of [false, true]) {
         assert.deepEqual(navItemsFor({ role, repWorkspace }), {
-          items: [home, insights, process, settings],
+          items: [home, insights, process, preps, settings],
           showPlans: role === "owner",
         });
       }

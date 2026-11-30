@@ -655,8 +655,34 @@ export function nextAsk(raw: unknown): NextAsk | null {
 
 // ---------- the contact: who they are before this call ----------
 
-/** Who the contact is before this call, for the island's contact button (null: no button). */
-export type LiveContact = { name: string; company: string | null; first: boolean; lines: string[] };
+/** Who the contact is before this call, for the island's contact button (null: no button). `prep`: the preparation the
+ * call runs on (its name and goal), or whether one is being created from the island; `fields`: the current values of the
+ * call type's «Campos» for them, as the brain reads them. */
+export type LiveContact = {
+  name: string;
+  company: string | null;
+  first: boolean;
+  lines: string[];
+  prep?: { name: string; goal: string | null } | null;
+  prep_state?: "creating" | "error" | null;
+  fields?: { label: string; value: string }[];
+};
+
+/** The contact with what the call reads about them besides their history: the preparation and the CRM fields. */
+export function contactContext(
+  contact: LiveContact | null,
+  prep: { name: string; conduct?: { goal?: string } | null } | null | undefined,
+  fields: { label: string; value: string }[] | null | undefined,
+  prepState: "creating" | "error" | null = null,
+): LiveContact | null {
+  if (!contact) return null;
+  return {
+    ...contact,
+    prep: prep ? { name: prep.name, goal: prep.conduct?.goal?.trim() || null } : null,
+    prep_state: prepState,
+    fields: (fields ?? []).filter((f) => f.label.trim() && f.value.trim()).map(({ label, value }) => ({ label, value })),
+  };
+}
 
 const CONTACT_KINDS = ["emails", "notes", "calls", "meetings", "tasks"];
 

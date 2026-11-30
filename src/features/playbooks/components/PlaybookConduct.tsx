@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { CircleCheck, CircleSlash, Flag, Plus, type LucideIcon } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { VocifySpinner } from "@/components/ui/vocify-loader";
-import { errorCode, playbooksApi, type Conduct } from "@/features/playbooks/api";
+import { errorCode, playbooksApi, type Conduct, type CrmFieldRef } from "@/features/playbooks/api";
 import { DocRow, ItemMenu, NumberMark } from "@/features/playbooks/components/DocParts";
 import { InlineTextarea } from "@/features/playbooks/components/InlineField";
 import { SaveStatus } from "@/features/playbooks/components/SaveStatus";
-import { conductKey } from "@/features/playbooks/keys";
+import { conductKey, fieldsKey } from "@/features/playbooks/keys";
 import { itemBody, itemTitle, linkButton } from "@/features/playbooks/styles";
 import { useLanguage } from "@/lib/i18n";
 import { newStepKey } from "@/lib/playbook-editor";
@@ -33,16 +33,35 @@ const toConduct = (local: Local): Conduct => ({ ...local, criteria: local.criter
  * decide what to suggest, never as facts. Unlike the other tabs it is not drafted and published: it saves as it is
  * typed and applies from the next call.
  */
-export function PlaybookConduct({ motionKey }: { motionKey: string }) {
+/** Where a «Cómo trabajamos» is read and saved: a call type's by default, a preparation's (features/preps) otherwise. */
+export type ConductSource = {
+  queryKey: readonly unknown[];
+  load: () => Promise<{ conduct: Conduct }>;
+  save: (conduct: Conduct) => Promise<unknown>;
+};
+
+export function PlaybookConduct({ motionKey, source }: { motionKey: string; source?: ConductSource }) {
   const { t } = useLanguage();
   const copy = t.product.pb2;
   const queryClient = useQueryClient();
-  const key = conductKey(motionKey);
+  const key = source?.queryKey ?? conductKey(motionKey);
+  const load = source?.load ?? (() => playbooksApi.conduct(motionKey));
+  const store = source?.save ?? ((conduct: Conduct) => playbooksApi.saveConduct(motionKey, conduct));
+  const storeRef = useRef(store);
+  storeRef.current = store;
   const query = useQuery({
     queryKey: key,
-    queryFn: () => playbooksApi.conduct(motionKey),
+    queryFn: load,
     retry: (count, error) => errorCode(error) !== "not_activated" && count < 1,
   });
+  // The type's «Campos»: a criterion can name one (the brain reads their values next to the criteria).
+  const fields = useQuery({
+    queryKey: fieldsKey(motionKey),
+    queryFn: () => playbooksApi.fields(motionKey),
+    enabled: !source,
+    retry: false,
+  });
+  const fieldRefs: CrmFieldRef[] = source ? [] : (fields.data?.fields ?? []);
   const [local, setLocal] = useState<Local | null>(null);
   const [state, setState] = useState<SaveState>("idle");
   const [dirty, setDirty] = useState(false);
@@ -57,7 +76,7 @@ export function PlaybookConduct({ motionKey }: { motionKey: string }) {
   const save = async (conduct: Conduct) => {
     setState("saving");
     try {
-      await playbooksApi.saveConduct(motionKey, conduct);
+      await store(conduct);
       if (pending.current === conduct) {
         pending.current = null;
         setDirty(false);
@@ -72,7 +91,7 @@ export function PlaybookConduct({ motionKey }: { motionKey: string }) {
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
-      if (pending.current) void playbooksApi.saveConduct(motionKey, pending.current).catch(() => undefined);
+      if (pending.current) void storeRef.current(pending.current).catch(() => undefined);
     },
     [motionKey],
   );
@@ -175,6 +194,10 @@ export function PlaybookConduct({ motionKey }: { motionKey: string }) {
                   <ItemMenu
                     label={copy.itemMenu.replace("{name}", row.text || `${copy.conductAdd} ${index + 1}`)}
                     actions={[
+                      ...fieldRefs.map((field) => ({
+                        label: copy.conductInsertField.replace("{name}", field.label),
+                        onSelect: () => setCriterion(row.key, `${row.text.trimEnd()} «${field.label}» `.trimStart().slice(0, LIMITS.criterion)),
+                      })),
                       {
                         label: t.product.playbookEditorRemove,
                         danger: true,

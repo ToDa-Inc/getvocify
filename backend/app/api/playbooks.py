@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from supabase import Client
 
@@ -28,7 +29,7 @@ from app.services.playbooks.catalog import (
     is_catalog,
     validate_applies_to,
 )
-from app.services.playbooks import channel_types
+from app.services.playbooks import channel_types, crm_fields
 from app.services.playbooks.conduct import Conduct, ConductUnavailable, empty as empty_conduct, get_conduct_store, normalize as normalize_conduct
 from app.services.playbooks.imports import start_import
 from app.services.playbooks.motion import goal_for, visible_to_role
@@ -536,6 +537,65 @@ async def save_playbook_conduct(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": exc.code}) from exc
     _playbooks_changed(membership.company_id)
     return {"conduct": conduct or empty_conduct()}
+
+
+class FieldIn(BaseModel):
+    object: Literal["contacts", "companies", "deals"]
+    name: str = Field(..., min_length=1, max_length=100)
+    label: Optional[str] = Field(default=None, max_length=200)
+
+
+class FieldsIn(BaseModel):
+    fields: list[FieldIn] = Field(default_factory=list, max_length=crm_fields.MAX_FIELDS)
+
+
+@router.get("/{sales_motion_key}/fields")
+async def get_playbook_fields(
+    sales_motion_key: str,
+    supabase: Client = Depends(get_supabase),
+    membership: Membership = Depends(get_membership),
+):
+    """«Campos» of the type: {fields: [{object, name}]}. 409 `not_activated` before migration 091."""
+    require_manager(membership)
+    try:
+        fields = await run_in_threadpool(crm_fields.get_fields_store(supabase).get, membership.company_id, sales_motion_key)
+        return {"fields": fields}
+    except crm_fields.FieldsUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": exc.code}) from exc
+
+
+@router.put("/{sales_motion_key}/fields")
+async def save_playbook_fields(
+    sales_motion_key: str,
+    body: FieldsIn,
+    supabase: Client = Depends(get_supabase),
+    membership: Membership = Depends(get_membership),
+):
+    """Saves the type's «Campos» (what is sent; empty clears them). They apply to the next call."""
+    require_manager(membership)
+    fields = crm_fields.normalize([f.model_dump() for f in body.fields])
+    try:
+        await run_in_threadpool(crm_fields.get_fields_store(supabase).set, membership.company_id, sales_motion_key, fields)
+    except crm_fields.FieldsUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": exc.code}) from exc
+    _playbooks_changed(membership.company_id)
+    return {"fields": fields}
+
+
+@router.get("/{sales_motion_key}/fields/values")
+async def get_playbook_field_values(
+    sales_motion_key: str,
+    contact_id: str,
+    supabase: Client = Depends(get_supabase),
+    membership: Membership = Depends(get_membership),
+):
+    """The current values of the type's «Campos» for one CRM contact, as the brain reads them: {values: [{object, name,
+    label, value}]}, only the fields with a value. For the rep's own call too, so not manager-only. [] when the type has
+    no fields, the migration is not applied or the CRM cannot be read."""
+    from app.services.copilot import live_context
+
+    fields = await run_in_threadpool(crm_fields.read_for_brain, supabase, membership.company_id, sales_motion_key)
+    return {"values": await live_context.crm_values(supabase, membership.company_id, contact_id, fields)}
 
 
 @router.delete("/{sales_motion_key}/draft")

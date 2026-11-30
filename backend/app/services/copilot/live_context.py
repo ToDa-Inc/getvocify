@@ -119,11 +119,42 @@ def cache_state(reads: list[Loaded]) -> str:
 
 
 def invalidate_company(company_id: Optional[str]) -> int:
-    """A playbook of this company changed (published, paused, resumed, restored, «Cómo trabajamos» saved): its playbooks
-    are read again."""
+    """A playbook of this company changed (published, paused, resumed, restored, «Cómo trabajamos» or «Campos» saved): its
+    playbooks are read again."""
     if not company_id:
         return 0
-    return _cache.drop(lambda key: isinstance(key, tuple) and len(key) > 1 and key[0] in ("grounding", "conduct") and key[1] == company_id)
+    return _cache.drop(lambda key: isinstance(key, tuple) and len(key) > 1 and key[0] in ("grounding", "conduct", "fields")
+                       and key[1] == company_id)
+
+
+def invalidate_preps(company_id: Optional[str]) -> int:
+    """A preparation of this company was created, changed or archived: the next reading looks for it again."""
+    if not company_id:
+        return 0
+    return _cache.drop(lambda key: isinstance(key, tuple) and len(key) > 1 and key[0] == "prep" and key[1] == company_id)
+
+
+async def crm_values(supabase: Any, company_id: str, contact_id: Optional[str], fields: list[dict]) -> list[dict]:
+    """The current values of a call type's «Campos» for one contact (crm_fields.read_values), kept like the rest of
+    the context: a call reads its contact's CRM once per COPILOT_CONTEXT_TTL_S, not on every card. [] on any failure."""
+    if not fields or not contact_id:
+        return []
+    from app.services.playbooks import crm_fields
+
+    key = ("crm_values", company_id, contact_id, tuple((f["object"], f["name"]) for f in fields))
+    ttl = ttl_s()
+    if ttl > 0:
+        found = _cache.get(key, ttl)
+        if found is not _MISSING:
+            return found
+    try:
+        values = await crm_fields.read_values(supabase, company_id, contact_id, fields)
+    except Exception:
+        logger.warning("live help: could not read the contact's CRM fields", exc_info=True)
+        return []
+    if ttl > 0:
+        _cache.put(key, values)
+    return values
 
 
 def clear() -> None:

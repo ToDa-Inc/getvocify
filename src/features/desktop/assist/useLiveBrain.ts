@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { playbooksApi } from "@/features/playbooks/api";
+import { fieldValuesKey } from "@/features/playbooks/keys";
+import { prepForContactKey, prepsApi } from "@/features/preps/api";
 import { getDesktopBridge } from "@/lib/desktop-host";
 import type { LiveValue, MeetingLevels } from "@/lib/meeting-levels";
 import { useIntegrations } from "@/features/integrations/hooks/useIntegrations";
@@ -12,6 +14,7 @@ import {
   buildReading,
   clearProgressCursor,
   contactBrief,
+  contactContext,
   liveBrainPayload,
   nextAsk,
   longTurnDue,
@@ -810,8 +813,29 @@ export function useLiveBrain(
   const clearAsk = useCallback((which: "responder" | "recap") => setAsks((a) => ({ ...a, [which]: null })), []);
 
   // ---- what the island asks for ----
-  const handlersRef = useRef({ responder, preguntar, resumen, tickItem, untickItem, dismiss, rewrite, askStep, islandEvent });
-  handlersRef.current = { responder, preguntar, resumen, tickItem, untickItem, dismiss, rewrite, askStep, islandEvent };
+  // ---- a preparation for this contact, written in the island ----
+  const queryClient = useQueryClient();
+  const [prepState, setPrepState] = useState<"creating" | "error" | null>(null);
+  const contactRef = useRef({ id: call.contactId ?? null, name: call.contactName ?? null });
+  contactRef.current = { id: call.contactId ?? null, name: call.contactName ?? null };
+  const createPrep = useCallback(
+    async (text: string) => {
+      const { id, name } = contactRef.current;
+      if (!id || !text.trim()) return;
+      setPrepState("creating");
+      try {
+        await prepsApi.create({ text: text.slice(0, 20000), contact: { id, name } });
+        await queryClient.invalidateQueries({ queryKey: prepForContactKey(id) });
+        setPrepState(null);
+      } catch {
+        setPrepState("error");
+      }
+    },
+    [queryClient],
+  );
+
+  const handlersRef = useRef({ responder, preguntar, resumen, tickItem, untickItem, dismiss, rewrite, askStep, islandEvent, createPrep });
+  handlersRef.current = { responder, preguntar, resumen, tickItem, untickItem, dismiss, rewrite, askStep, islandEvent, createPrep };
   useEffect(() => {
     if (!flag) return;
     return getDesktopBridge()?.shell.onLiveAction?.((action) => {
@@ -832,10 +856,22 @@ export function useLiveBrain(
         case "ask_step": return id && (action.kind === "step" || action.kind === "data") ? void h.askStep(action.kind, id) : undefined;
         case "responder_turn": return typeof action.turn_id === "string" && action.turn_id ? h.responder(action.turn_id) : undefined;
         case "event": return h.islandEvent(action);
+        case "create_prep": return typeof action.text === "string" ? void h.createPrep(action.text) : undefined;
         default: return undefined;
       }
     });
   }, [flag]);
+
+  // ---- the preparation this contact's call runs on: it replaces the type's playbook, so Pasos are its steps ----
+  const contactId = call.contactId ?? null;
+  const prepQuery = useQuery({
+    queryKey: prepForContactKey(contactId ?? ""),
+    queryFn: () => prepsApi.forContact(contactId as string),
+    enabled: flag && Boolean(contactId),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const prep = contactId ? (prepQuery.data?.prep ?? null) : null;
 
   // ---- the playbook's words for the ids ----
   const editor = useQuery({
@@ -852,17 +888,16 @@ export function useLiveBrain(
         ? playbookView({
             key: typeKey,
             name: call.typeLabel ?? state.progress.playbook?.name ?? null,
-            hasPlaybook: state.progress.has_playbook || Boolean(editor.data?.steps?.length || editor.data?.qualification?.length),
-            editor: editor.data ?? null,
+            hasPlaybook: state.progress.has_playbook || Boolean(prep?.steps.length || editor.data?.steps?.length || editor.data?.qualification?.length),
+            editor: prep ? { steps: prep.steps, qualification: prep.qualification } : (editor.data ?? null),
             aids: state.progress.aids,
             partLists: state.progress.part_lists,
           })
         : null,
-    [typeKey, call.typeLabel, state.progress.playbook, state.progress.has_playbook, state.progress.aids, state.progress.part_lists, editor.data],
+    [typeKey, call.typeLabel, state.progress.playbook, state.progress.has_playbook, state.progress.aids, state.progress.part_lists, editor.data, prep],
   );
 
   // ---- the contact: who they are before this call (only what the CRM and earlier calls say) ----
-  const contactId = call.contactId ?? null;
   const integrations = useIntegrations();
   const crm = integrations.data?.find((c) => c.status === "connected" && (c.provider === "hubspot" || c.provider === "pipedrive"))?.provider ?? "hubspot";
   const activity = useQuery({
@@ -872,7 +907,18 @@ export function useLiveBrain(
     staleTime: 10 * 60_000,
     retry: false,
   });
-  const contact = useMemo(() => contactBrief(call.contactName, contactId ? activity.data : null), [call.contactName, contactId, activity.data]);
+  // The current values of the type's «Campos» for them, as the brain reads them.
+  const fieldValues = useQuery({
+    queryKey: fieldValuesKey(typeKey ?? "", contactId ?? ""),
+    queryFn: () => playbooksApi.fieldValues(typeKey as string, contactId as string),
+    enabled: flag && Boolean(typeKey && contactId),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const contact = useMemo(
+    () => contactContext(contactBrief(call.contactName, contactId ? activity.data : null), prep, fieldValues.data?.values, prepState),
+    [call.contactName, contactId, activity.data, prep, fieldValues.data, prepState],
+  );
 
   // ---- the island: the whole state, throttled and as changes ----
   // Built and serialized when what it holds changes, not on every render: the hook renders with each transcript update

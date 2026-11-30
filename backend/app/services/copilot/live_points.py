@@ -245,7 +245,7 @@ def build_prompt(
     call_text = "\n".join(t.text for t in req.turns[-30:])
     snapshot = ctx.snapshot
     context = brain.context_blocks(
-        product_context=ctx.product_context, knowledge=ctx.knowledge, history=ctx.history, call_text=call_text,
+        product_context=ctx.product_context, knowledge=ctx.knowledge, history=ctx.history, call_text=call_text, crm=ctx.crm,
     )
     steps = f"\n\n{_steps_line(snapshot)}" if deepen_on(req, ctx) else ""
     ask = ask or REASON_TEXT.get(req.reason, REASON_TEXT["turn_end"])
@@ -418,6 +418,7 @@ def finalize(raw: Optional[dict], req: LiveReading, ctx: brain.BrainContext) -> 
     snapshot = ctx.snapshot
     sources = brain.allowed_sources(
         snapshot, has_knowledge=bool(ctx.knowledge), has_offer=bool(ctx.product_context.strip()), has_history=bool((ctx.history or "").strip()),
+        has_crm=bool(ctx.crm.strip()),
     )
     custom = {
         str(e["entry_id"]): " ".join(str(e.get("label") or e["entry_id"]).split())
@@ -750,6 +751,8 @@ def source_text(source_id: Optional[str], req: LiveReading, ctx: brain.BrainCont
         return f"The rep's offer: {brain._clip(ctx.product_context, 2000)}"
     if source_id == "history" and (ctx.history or "").strip():
         return f"Earlier calls with this contact: {brain._clip(ctx.history, 2000)}"
+    if source_id == "crm" and ctx.crm.strip():
+        return ctx.crm.strip()
     if source_id == "call":
         return "What the prospect said in this call (above): nothing about the company."
     return None

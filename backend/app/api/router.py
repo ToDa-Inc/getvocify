@@ -4,6 +4,7 @@ Main API router combining all route modules
 
 from fastapi import APIRouter
 from app.api import (
+    call_preps,
     contact_activity,
     health,
     memos,
@@ -69,6 +70,7 @@ api_router.include_router(playbook_rules.router)
 api_router.include_router(playbook_rules.memo_router)
 api_router.include_router(playbook_company.router)
 api_router.include_router(playbooks.router)
+api_router.include_router(call_preps.router)
 api_router.include_router(playbook_intake.router)
 api_router.include_router(playbook_assistant.router)
 api_router.include_router(playbook_suggestions.router)

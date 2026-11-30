@@ -158,7 +158,7 @@ def build_progress_prompt(req: LiveReading, ctx: brain.BrainContext, aids: Optio
     snapshot = _live_snapshot(ctx.snapshot, aids)
     call_text = "\n".join(t.text for t in req.turns[-30:])
     context = brain.context_blocks(
-        product_context=ctx.product_context, knowledge=None, history=ctx.history, call_text=call_text,
+        product_context=ctx.product_context, knowledge=None, history=ctx.history, call_text=call_text, crm=ctx.crm,
     )
     changed = "THE TYPE CHANGED IN THIS CALL: read everything again under this playbook.\n\n" if req.type_changed else ""
     asked = "THE REP ASKED WHAT TO DO NEXT: make sure \"now\" is current.\n\n" if req.reason == "preguntar" else ""

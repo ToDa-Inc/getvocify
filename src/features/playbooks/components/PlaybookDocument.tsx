@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Compass, FileUp, ListOrdered, MessagesSquare, Plus, Target, Trash2, Undo2 } from "lucide-react";
+import { Compass, Database, FileUp, ListOrdered, MessagesSquare, Plus, Target, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
@@ -11,6 +11,7 @@ import { CompleteButton } from "@/features/playbooks/components/DocParts";
 import { FillBox } from "@/features/playbooks/components/FillBox";
 import { ObjectionTypes } from "@/features/playbooks/components/ObjectionTypes";
 import { PlaybookConduct } from "@/features/playbooks/components/PlaybookConduct";
+import { PlaybookFields } from "@/features/playbooks/components/PlaybookFields";
 import { PlaybookObjections } from "@/features/playbooks/components/PlaybookObjections";
 import { PlaybookQualification } from "@/features/playbooks/components/PlaybookQualification";
 import { PlaybookStart, type SourceInput } from "@/features/playbooks/components/PlaybookStart";
@@ -51,7 +52,7 @@ import { cn } from "@/lib/utils";
 export type { Flush } from "@/features/playbooks/hooks/usePlaybookDraft";
 
 type Notice = { tone: "info" | "error"; text: string } | null;
-type Tab = "steps" | "qualification" | "objections" | "conduct";
+type Tab = "steps" | "qualification" | "objections" | "conduct" | "fields";
 
 /** A small dot on a tab that has something to fix (a step without "counts as done", an unanswered objection). */
 function Attention({ on, label }: { on: boolean; label: string }) {
@@ -406,6 +407,12 @@ export function PlaybookDocument({
               {copy.blocks.conduct}
             </TabsTrigger>
           ) : null}
+          {editable ? (
+            <TabsTrigger value="fields">
+              <Database size={15} strokeWidth={1.5} />
+              {copy.blocks.fields}
+            </TabsTrigger>
+          ) : null}
         </TabsList>
 
         <TabsContent value="steps">
@@ -493,9 +500,14 @@ export function PlaybookDocument({
             <PlaybookConduct key={motionKey} motionKey={motionKey} />
           </TabsContent>
         ) : null}
+        {editable ? (
+          <TabsContent value="fields">
+            <PlaybookFields key={motionKey} motionKey={motionKey} />
+          </TabsContent>
+        ) : null}
       </Tabs>
 
-      {canEdit && !rebuildOpen && tab !== "conduct" ? (
+      {canEdit && !rebuildOpen && tab !== "conduct" && tab !== "fields" ? (
         // Floats at the bottom of the screen: the list scrolls under it (glass), always one step away. It writes the
         // steps, qualification and objections, so «Cómo trabajamos» (typed by the manager) does not offer it.
         <div className="sticky bottom-4 z-10 pt-2">
