@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { FOLLOWUP_POLL_FOR_MS, FOLLOWUP_POLL_MS } from "../../shared/ui/home.js";
-import { afterCallLine, afterCallPoll, afterCallResolution, isNoConversation } from "./after-call.ts";
+import { afterCallLine, afterCallPoll, afterCallResolution, isNoConversation, noAnswerLogged } from "./after-call.ts";
 
 const T0 = Date.parse("2026-09-29T10:00:00Z");
 
@@ -50,6 +50,19 @@ describe("after-call resolution", () => {
     assert.equal(afterCallResolution({ status: "failed" }), "failed");
     assert.equal(afterCallResolution({ memoId: "m1", screeningOutcome: "connected" }), null);
     assert.equal(afterCallResolution(undefined), null);
+  });
+});
+
+describe("noAnswerLogged", () => {
+  it("a call Vocify placed, or one from HubSpot, is in the CRM as no answer already", () => {
+    assert.equal(noAnswerLogged("vocify_call"), true);
+    assert.equal(noAnswerLogged("hubspot_call"), true);
+  });
+
+  it("a call recorded from another app (Ringover, Meet) is not, until the rep saves it", () => {
+    assert.equal(noAnswerLogged("web"), false);
+    assert.equal(noAnswerLogged(null), false);
+    assert.equal(noAnswerLogged(undefined), false);
   });
 });
 

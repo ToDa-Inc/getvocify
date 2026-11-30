@@ -115,7 +115,7 @@ import {
   memoTypeKey,
 } from "@/lib/live-call-type";
 import { buildApproveExtraction, proposedFieldKey, type ProposedUpdate } from "@/lib/extraction-omit";
-import { afterCallPoll, afterCallResolution, isNoConversation, type CallSummary } from "@/lib/after-call";
+import { afterCallPoll, afterCallResolution, isNoConversation, noAnswerLogged, type CallSummary } from "@/lib/after-call";
 import { callsApi } from "@/features/calls/api";
 import { callEngine, reportCallStep } from "@/features/calling/callEngine";
 import { isCallUp } from "@/lib/call-engine-state";
@@ -1105,7 +1105,9 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
         if (!contact || memo.status !== "pending_review") {
           // No one to set a task on, or already saved: nothing is left for the rep here.
           endPostCall();
-          getDesktopBridge()?.shell.setState({ finish: { step: "skipped", message: "No answer. Logged as no answer." } });
+          getDesktopBridge()?.shell.setState({
+            finish: { step: "skipped", message: noAnswerLogged(memo.source) ? "No answer. Logged as no answer." : "No answer." },
+          });
           memoChanged(memoId);
           return;
         }
@@ -1113,7 +1115,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
         postCallRef.current.proposed = offer ? [offer] : [];
         const noAnswerCrm = crmFor({ status: memo.status, hubspotContactId: memo.hubspotContactId }, offer ? [offer] : []);
         postCallRef.current.crm = noAnswerCrm;
-        showPostCall({ ...noAnswerCrm, noAnswer: true, notes: false, summary: null });
+        showPostCall({ ...noAnswerCrm, noAnswer: true, noAnswerLogged: noAnswerLogged(memo.source), notes: false, summary: null });
         return;
       }
 

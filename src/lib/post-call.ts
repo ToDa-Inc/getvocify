@@ -137,6 +137,8 @@ export type PostCall = {
   summary?: string | null;
   /** Nobody answered (a voicemail): the card offers only the lead status and tasks, and no note is written. */
   noAnswer?: boolean;
+  /** That call is in the CRM as no answer already (after-call noAnswerLogged): only then does the card say so. */
+  noAnswerLogged?: boolean;
   /** The connected CRM's name ("HubSpot", "Pipedrive"...); null when none is known. */
   crm?: string | null;
   type?: PostCallType | null;

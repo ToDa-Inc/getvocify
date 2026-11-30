@@ -18,10 +18,19 @@ export type AfterCallLine =
 
 const NO_CONVERSATION = new Set(["voicemail", "no_response"]);
 
-/** A call screened out as voicemail or nobody there: nothing to extract, and the CRM logs it as no answer. */
+/** A call screened out as voicemail or nobody there: nothing to extract (see noAnswerLogged for whether the CRM has it). */
 export function isNoConversation(screeningOutcome: string | null | undefined): boolean {
   return Boolean(screeningOutcome && NO_CONVERSATION.has(screeningOutcome));
 }
+/**
+ * Whether a call nobody answered is in the CRM as no answer already: one Vocify placed (logged when it ends, see the
+ * backend's telephony call_processor) or one that came from HubSpot. A call recorded from another app (Ringover, Meet) is
+ * written only when the rep saves it (2026-11-30: a Ringover call's card said "Logged in Pipedrive" with nothing written).
+ */
+export function noAnswerLogged(memoSource: string | null | undefined): boolean {
+  return memoSource === "vocify_call" || memoSource === "hubspot_call";
+}
+
 const PIPELINE = new Set(["uploading", "transcribing", "extracting", "pending_transcript"]);
 
 function callMinutes(seconds: number | null | undefined): number | null {
