@@ -159,6 +159,18 @@ def test_recording_links_to_the_meeting_it_belongs_to():
     assert ce.for_recording([_stored(is_deleted=True)], started, None) is None
 
 
+def test_only_a_meeting_app_or_no_app_can_be_the_calendar_meeting():
+    # No app on the mic (a meeting in the room), or a meeting app: the meeting going on.
+    assert ce.may_be_calendar_meeting(None, None)
+    assert ce.may_be_calendar_meeting("", "unknown")
+    assert ce.may_be_calendar_meeting("Google Meet", "meeting")
+    # A dialer, the phone, an app the desktop could not name the kind of: never its guest.
+    assert not ce.may_be_calendar_meeting("Ringover", "unknown")
+    assert not ce.may_be_calendar_meeting("WhatsApp", "call")
+    # A dashboard that does not say the kind: as before.
+    assert ce.may_be_calendar_meeting("Ringover", None)
+
+
 def test_memo_attendees_and_the_single_contact():
     meeting = _stored()
     people = ce.memo_attendees(meeting, ["Marta García", "Luis"])

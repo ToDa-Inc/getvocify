@@ -58,7 +58,7 @@ import {
 } from "@/lib/meeting-transcript";
 import { draftSaveFor, meetingStartedLabel, sortDrafts, type CallSourceInfo, type MeetingDraft, type SavedSegments } from "@/lib/meeting-draft";
 import { SpeakerTimeline } from "@/lib/speaker-timeline";
-import { meetingContactNow, meetingCrmGuestsNow, meetingPeopleNow, meetingSidesNow } from "@/lib/meeting-heads-up";
+import { mayBeCalendarMeeting, meetingContactNow, meetingCrmGuestsNow, meetingPeopleNow, meetingSidesNow } from "@/lib/meeting-heads-up";
 import { NO_TEAM, teamSide, type TeamSide } from "@/lib/meeting-team";
 import { companyApi } from "@/features/company/api";
 import { applyVoiceAction, parseVoiceCommand, voiceMessage, type VoiceAction } from "@/lib/voice-actions";
@@ -334,6 +334,8 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
   const contactPickedRef = useRef<string | null>(null);
   /** Who the call detected by the island is with; the next recording takes it. */
   const callContactRef = useRef<MeetingDraft["contact"] | null>(null);
+  /** The contact last taken from the calendar's meeting: dropped if the call turns out to be in an app that is no meeting. */
+  const calendarContactRef = useRef<string | null>(null);
   /** The CRM record the island offers on screen right now. */
   const onScreenRef = useRef<CallPreview | null>(null);
   /** The CRM record in the frontmost browser, whether or not the island offers to call it. */
@@ -447,11 +449,13 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
   const reconnectsRef = useRef(0);
   /** Set while the recording is a Vocify call: the server records it, so nothing is uploaded or kept on disk. */
   const vocifyCallRef = useRef<VocifyCallSession | null>(null);
-  /** Who a meeting going on in the calendar is with in the CRM (its first guest found there): never for a phone call or a
-   * Vocify call, which have their own contact. */
+  /** Who a meeting going on in the calendar is with in the CRM (its first guest found there): only when the recording can
+   * be that meeting (a meeting app, or no app at all), never for a call in another app, a phone call or a Vocify call. */
   const invitedContact = useCallback((): MeetingDraft["contact"] | null => {
-    if (vocifyCallRef.current || phoneCallRef.current || callSourceRef.current?.kind === "call") return null;
-    return meetingContactNow();
+    if (vocifyCallRef.current || phoneCallRef.current || !mayBeCalendarMeeting(callSourceRef.current)) return null;
+    const invited = meetingContactNow();
+    if (invited) calendarContactRef.current = invited.hubspotId;
+    return invited;
   }, []);
   const startRef = useRef<(call?: VocifyCallSession, options?: { contact?: MeetingDraft["contact"] | null }) => Promise<void>>(async () => {});
   const stopRef = useRef<() => Promise<void>>(async () => {});
@@ -696,6 +700,8 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
       const res = await memosApi.uploadTranscriptAndExtract(meetingUploadText(draft.transcript), {
         interactionKind: callKind(draft),
         callSource: draft.source?.name,
+        // An app of no known kind (a dialer Vocify does not know) is a call all the same: never the calendar's meeting.
+        callSourceKind: draft.source ? draft.source.kind ?? "unknown" : undefined,
         salesMotionKey: draft.type,
         typeSource: draft.typeSource ?? "vocify",
         sourceType: "meeting_transcript",
@@ -1516,6 +1522,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
     draftRef.current = null;
     setContact(null);
     setOnRecord(false);
+    calendarContactRef.current = null;
     if (saveTimerRef.current) {
       window.clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
@@ -1632,6 +1639,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
     phoneDraftRef.current = null;
     setContact(null);
     setOnRecord(false);
+    calendarContactRef.current = null;
     clearNotes();
     updateTranscript(EMPTY_MEETING_TRANSCRIPT);
     setPhase("idle");
@@ -2324,6 +2332,19 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
     if (!bridge?.crm?.onCallSource) return;
     return bridge.crm.onCallSource((source) => {
       callSourceRef.current = source;
+      // The call is in an app that is no meeting (named after Record was pressed, or after the call was offered): the
+      // calendar's guest it was given was a guess, and goes. The rep's own pick stays.
+      if (!mayBeCalendarMeeting(source) && calendarContactRef.current) {
+        const guessed = calendarContactRef.current;
+        calendarContactRef.current = null;
+        if (callContactRef.current?.hubspotId === guessed) callContactRef.current = null;
+        const draft = draftRef.current;
+        if (draft?.contact?.hubspotId === guessed && contactPickedRef.current !== draft.id) {
+          delete draft.contact;
+          setContact(null);
+          reportCallStep("recording-contact", { by: "call app", contactFrom: "none", contact: null, deal: draft.record?.dealId ?? null, company: draft.record?.companyId ?? null });
+        }
+      }
       if (source && draftRef.current && !draftRef.current.source) {
         draftRef.current.source = source;
         setCallMode(assistCallMode(callKind(draftRef.current)));

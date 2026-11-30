@@ -6,6 +6,7 @@ import {
   briefContactId,
   headsUpMeeting,
   islandMeeting,
+  mayBeCalendarMeeting,
   meetingContactAt,
   meetingPeopleAt,
   meetingSidesAt,
@@ -90,6 +91,19 @@ describe("meetingPeopleAt", () => {
     assert.deepEqual(meetingPeopleAt([m], START + 20 * 60_000), ["Toni Mora", "Javier Ramirez"]);
     assert.deepEqual(meetingPeopleAt([m], START + 31 * 60_000), []);
     assert.deepEqual(meetingPeopleAt([m], START - 11 * 60_000), []);
+  });
+});
+
+describe("mayBeCalendarMeeting", () => {
+  it("a meeting app, or no app at all (a meeting in the room), can be the calendar's meeting", () => {
+    assert.equal(mayBeCalendarMeeting(null), true);
+    assert.equal(mayBeCalendarMeeting(undefined), true);
+    assert.equal(mayBeCalendarMeeting({ kind: "meeting" }), true);
+  });
+
+  it("a call in a dialer, the phone or an app of no known kind never is", () => {
+    assert.equal(mayBeCalendarMeeting({ kind: "call" }), false);
+    assert.equal(mayBeCalendarMeeting({ kind: null }), false);
   });
 });
 

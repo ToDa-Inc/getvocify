@@ -124,6 +124,8 @@ export const memosApi = {
       crmCompanyId?: string;
       /** The app the call happened in (desktop), e.g. "Google Meet". */
       callSource?: string;
+      /** What kind of app that is: a call app or a meeting app, "unknown" when the desktop could not tell. */
+      callSourceKind?: 'call' | 'meeting' | 'unknown';
       /** The call type when the call ended (desktop), and who chose it. */
       salesMotionKey?: string;
       typeSource?: 'rep' | 'vocify';
@@ -148,6 +150,7 @@ export const memosApi = {
       hubspot_deal_id: options.hubspotDealId || undefined,
       crm_company_id: options.crmCompanyId || undefined,
       call_source: options.callSource || undefined,
+      call_source_kind: options.callSource ? options.callSourceKind : undefined,
       sales_motion_key: options.salesMotionKey || undefined,
       type_source: options.salesMotionKey ? options.typeSource ?? 'rep' : undefined,
       participants: options.participants?.length ? options.participants : undefined,

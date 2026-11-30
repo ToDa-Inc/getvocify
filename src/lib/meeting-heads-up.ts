@@ -114,6 +114,16 @@ export function meetingSidesAt(meetings: UpcomingMeeting[], now: number): { gues
 }
 
 /**
+ * Whether a recording can be the calendar's meeting going on, by the app it is in: a meeting app (Meet, Zoom, Teams...) or
+ * none at all (a meeting in the room). A call in any other app (a dialer, the phone, an app Vocify does not know) is with
+ * whoever it reached, never the meeting's guest (2026-11-30: a Ringover call made during a calendar meeting was saved on
+ * the meeting's guest).
+ */
+export function mayBeCalendarMeeting(source: { kind: string | null } | null | undefined): boolean {
+  return !source || source.kind === "meeting";
+}
+
+/**
  * Who a meeting going on at `now` is with in the CRM: its first person from outside found there. The invite says who the
  * meeting is with, which a CRM page left open before it does not (2026-11-23: a Meet was saved on the contact the rep had
  * looked at minutes before). None for an internal meeting or one with nobody in the CRM.

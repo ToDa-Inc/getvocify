@@ -253,6 +253,16 @@ def upcoming(rows: list[dict[str, Any]], now: datetime, horizon: timedelta) -> l
     return sorted(picked, key=lambda r: r["start_time"])
 
 
+def may_be_calendar_meeting(call_source: Optional[str], kind: Optional[str]) -> bool:
+    """Whether a recording can be the calendar meeting going on, by the app it was in: a meeting app, or none at all (a
+    meeting in the room). A call in a dialer, the phone or an app Vocify does not know is not that meeting (2026-11-30: a
+    Ringover call made during a calendar meeting was saved on its guest). A dashboard that does not say the kind links as
+    before."""
+    if not (call_source or "").strip():
+        return True
+    return kind is None or kind == "meeting"
+
+
 def for_recording(
     rows: list[dict[str, Any]], started_at: datetime, call_source: Optional[str]
 ) -> Optional[dict[str, Any]]:

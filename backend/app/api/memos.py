@@ -957,6 +957,9 @@ class UploadTranscriptRequest(BaseModel):
     # The app the call happened in, as the desktop saw it (e.g. "Google Meet", "Zoom"): context
     # for reading the call's type.
     call_source: Optional[str] = Field(default=None, max_length=60)
+    # What kind of app that is ("unknown": the desktop could not tell): only a meeting app, or none, is linked to the
+    # calendar meeting going on. Absent: linked as before.
+    call_source_kind: Optional[Literal["call", "meeting", "unknown"]] = None
     # The call's type when it ended, and who chose it: "rep" (theirs, nothing re-types it) or
     # "vocify" (a live suggestion the call reading may still correct). Absent = "rep", as before.
     sales_motion_key: Optional[str] = Field(default=None, max_length=64)
@@ -1152,7 +1155,9 @@ async def upload_transcript_and_extract(
     participants = [name.strip() for name in body.participants if name.strip()]
     if participants:
         payload["attendees"] = [{"name": name, "email": None} for name in participants]
-    if not call_row and body.recording_started_at:
+    from app.services.meetings.calendar_events import may_be_calendar_meeting
+
+    if not call_row and body.recording_started_at and may_be_calendar_meeting(call_source, body.call_source_kind):
         _link_calendar_meeting(supabase, user_id, payload, body.recording_started_at, call_source, participants)
     if call_row:
         # The same memo a Vocify call gets from its recording, born from the live transcript.
