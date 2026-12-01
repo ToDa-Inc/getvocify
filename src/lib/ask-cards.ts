@@ -25,7 +25,10 @@ export type AskTeamCard = {
   more_reps: number;
 };
 
-export type AskCard = AskCoachingCard | AskTeamCard;
+/** A CRM contact's preparation, as the preparations endpoint stored it this turn (prepare_contact). */
+export type AskPrepCard = { kind: "prep"; contact: { id: string; name: string }; prep: Record<string, unknown> };
+
+export type AskCard = AskCoachingCard | AskTeamCard | AskPrepCard;
 
 const MAX_STEPS = 8;
 
@@ -51,6 +54,14 @@ function coaching(raw: Record<string, unknown>): AskCoachingCard | null {
     steps,
     conversion: isRecord(raw.conversion) ? (raw.conversion as CoachConversion) : null,
   };
+}
+
+function prep(raw: Record<string, unknown>): AskPrepCard | null {
+  const body = isRecord(raw.prep) ? raw.prep : null;
+  const contact = body && isRecord(body.contact) ? body.contact : null;
+  if (!body || !contact || typeof contact.id !== "string" || !Array.isArray(body.steps)) return null;
+  const name = typeof contact.name === "string" && contact.name.trim() ? contact.name.trim() : contact.id;
+  return { kind: "prep", contact: { id: contact.id, name }, prep: body };
 }
 
 function team(raw: Record<string, unknown>): AskTeamCard | null {
@@ -79,7 +90,7 @@ export function askCards(turn: { cards?: unknown }): AskCard[] {
   const out: AskCard[] = [];
   for (const raw of turn.cards) {
     if (!isRecord(raw)) continue;
-    const card = raw.kind === "coaching" ? coaching(raw) : raw.kind === "team" ? team(raw) : null;
+    const card = raw.kind === "coaching" ? coaching(raw) : raw.kind === "team" ? team(raw) : raw.kind === "prep" ? prep(raw) : null;
     if (card) out.push(card);
   }
   return out;

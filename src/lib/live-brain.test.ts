@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  withPrepUnknowns,
   buildCardReading,
   buildReading,
   cardsIn,
@@ -566,5 +567,15 @@ describe("the strategic card (pilot)", () => {
     assert.equal(turnObjection({ objection: "custom", entry_id: "objection:custom:email" }), "objection:custom:email");
     assert.equal(turnObjection({ objection: "price" }), "price");
     assert.equal(turnObjection(null), null);
+  });
+});
+
+describe("withPrepUnknowns", () => {
+  it("keeps the type's steps and adds the client's unknowns once", () => {
+    const editor = { steps: [{ step_id: "demo", label: "Demo" }], qualification: [{ criterion_id: "presupuesto", label: "Presupuesto" }] };
+    const out = withPrepUnknowns(editor, [{ criterion_id: "p2", label: "presupuesto" }, { criterion_id: "decide", label: "Quién decide" }]);
+    assert.deepEqual(out?.steps, editor.steps);
+    assert.deepEqual(out?.qualification?.map((q) => q.criterion_id), ["presupuesto", "decide"]);
+    assert.equal(withPrepUnknowns(editor, []), editor);
   });
 });

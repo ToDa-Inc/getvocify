@@ -45,7 +45,7 @@ def _trend_now() -> datetime:
 
 
 @router.get("/adherence")
-async def get_team_adherence(
+def get_team_adherence(
     user_id: Optional[str] = Query(None),
     motion: Optional[str] = Query(None),
     # Head of Sales phase 2. Without period the response is exactly the pre-phase-2 week.
@@ -107,7 +107,7 @@ async def get_team_adherence(
 
 
 @router.get("/adherence/trend")
-async def get_team_adherence_trend(
+def get_team_adherence_trend(
     weeks: int = Query(DEFAULT_WEEKS),
     user_id: Optional[str] = Query(None),
     motion: Optional[str] = Query(None),

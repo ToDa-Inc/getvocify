@@ -3,6 +3,8 @@ import { ArrowDown } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { useLanguage } from "@/lib/i18n";
 import type { useAskConversation } from "../hooks/useAskConversation";
+import { blobBase64 } from "@/features/playbooks/api";
+import { sourceKindForFile } from "@/lib/playbook-doc";
 import Composer from "./Composer";
 import TurnView from "./TurnView";
 
@@ -18,15 +20,21 @@ export default function AskThread({
   conversation,
   empty,
   visible = true,
+  files = false,
+  placeholder,
 }: {
   conversation: ReturnType<typeof useAskConversation>;
   empty?: (submit: (text: string) => void) => ReactNode;
   visible?: boolean;
+  /** Files can be attached to a message (a preparation's chat). */
+  files?: boolean;
+  placeholder?: string;
 }) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const { thread, busy } = conversation;
   const [draft, setDraft] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [unread, setUnread] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -34,10 +42,10 @@ export default function AskThread({
 
   const isTeamReader = user?.company?.role === "owner" || user?.company?.role === "admin";
 
-  function submit(text: string) {
+  function submit(text: string, attached: { kind: string; payload: string; name: string }[] = []) {
     stick.current = true;
     setUnread(false);
-    conversation.send(text);
+    conversation.send(text, attached);
   }
 
   function toBottom(behavior: ScrollBehavior) {
@@ -124,11 +132,21 @@ export default function AskThread({
           autoFocus={visible}
           busy={busy && last?.role === "assistant" && last.phase !== "pending"}
           onStop={conversation.stop}
+          file={files ? file : null}
+          onFile={files ? (picked) => setFile(picked && sourceKindForFile(picked) ? picked : null) : undefined}
+          placeholder={placeholder}
           onSend={() => {
             const text = draft.trim();
-            if (!text) return;
+            const picked = file;
+            if (!text && !picked) return;
             setDraft("");
-            submit(text);
+            setFile(null);
+            if (!picked) return submit(text);
+            const kind = sourceKindForFile(picked);
+            if (!kind) return submit(text);
+            void (kind === "text" ? picked.text() : blobBase64(picked)).then((payload) =>
+              submit(text, [{ kind, payload, name: picked.name }]),
+            );
           }}
         />
       </div>

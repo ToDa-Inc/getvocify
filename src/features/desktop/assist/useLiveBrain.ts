@@ -35,6 +35,7 @@ import {
   type ReadMark,
   type ReadingCall,
   type ReadingTarget,
+  withPrepUnknowns,
 } from "@/lib/live-brain";
 import type { MeetingDisplayTurn, RowList } from "@/lib/meeting-transcript";
 import { applyPoints, applyProgress, applyRewrite, dismissPoint, emptyLiveState, tick, untick } from "../../../../shared/live-call/state.js";
@@ -63,6 +64,8 @@ export type LiveBrainCall = {
   contactName?: string | null;
   callMode?: "softphone" | "meeting";
   typeKey?: string | null;
+  /** The call runs on the contact's preparation: its milestones are the steps. */
+  prepActive?: boolean;
   /** The type's name as the rep sees it. */
   typeLabel?: string | null;
   /** Each side's audio level (0–1): when theirs goes quiet is when they may have finished. */
@@ -200,6 +203,7 @@ export function useLiveBrain(
     callMode: callRef.current.callMode ?? "meeting",
     contactId: callRef.current.contactId,
     typeKey: callRef.current.typeKey,
+    prepActive: callRef.current.prepActive,
     typeLabel: callRef.current.typeLabel,
   });
 
@@ -840,7 +844,7 @@ export function useLiveBrain(
     });
   }, [flag]);
 
-  // ---- the preparation this contact's call runs on: it replaces the type's playbook, so Pasos are its steps ----
+  // ---- the preparation of this contact's call: context it adds to the type's playbook, never a script ----
   const contactId = call.contactId ?? null;
   const prepQuery = useQuery({
     queryKey: prepForContactKey(contactId ?? ""),
@@ -866,13 +870,22 @@ export function useLiveBrain(
         ? playbookView({
             key: typeKey,
             name: call.typeLabel ?? state.progress.playbook?.name ?? null,
-            hasPlaybook: state.progress.has_playbook || Boolean(prep?.steps.length || editor.data?.steps?.length || editor.data?.qualification?.length),
-            editor: prep ? { steps: prep.steps, qualification: prep.qualification } : (editor.data ?? null),
+            hasPlaybook:
+              state.progress.has_playbook ||
+              Boolean((call.prepActive && prep?.steps.length) || editor.data?.steps?.length || editor.data?.qualification?.length),
+            // The company's steps stay: a preparation is context, never a script. What is not known yet about this
+            // client joins what to find out (the backend reads it the same way, call_preps.snapshot).
+            // On the preparation its milestones are the steps; either way what is not known yet about this client joins
+            // what to find out (the backend reads it the same way, call_preps.snapshot).
+            editor: withPrepUnknowns(
+              call.prepActive && prep?.steps.length ? { ...(editor.data ?? {}), steps: prep.steps } : (editor.data ?? null),
+              prep?.qualification ?? [],
+            ),
             aids: state.progress.aids,
             partLists: state.progress.part_lists,
           })
         : null,
-    [typeKey, call.typeLabel, state.progress.playbook, state.progress.has_playbook, state.progress.aids, state.progress.part_lists, editor.data, prep],
+    [typeKey, call.typeLabel, call.prepActive, state.progress.playbook, state.progress.has_playbook, state.progress.aids, state.progress.part_lists, editor.data, prep],
   );
 
   // ---- the contact: who they are before this call (only what the CRM and earlier calls say) ----

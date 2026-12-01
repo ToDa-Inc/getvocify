@@ -446,7 +446,7 @@ function PanelBody({
         </section>
       ) : null}
 
-      {kind !== "confirm" && contactId && !inReview ? <ContactPrep contactId={contactId} name={first || name} /> : null}
+      {kind !== "confirm" && contactId && !inReview ? <ContactPrep contactId={contactId} name={name || first} shortName={first || undefined} /> : null}
 
       {filled === "primary" && !onCall ? (
         <div className="mt-5">

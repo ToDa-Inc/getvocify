@@ -17,6 +17,15 @@ export const NO_CALL_TYPE: CallTypeState = { vocify: null, rep: null };
 
 const INTERNAL_KEY = "internal";
 
+/** The island's type option for the contact's preparation: the call runs on it (its milestones are the steps). The
+ * memo is sent with the preparation's own type, never with this key. */
+export const PREP_KEY = "prep";
+
+/** The type the memo is sent with: the preparation's own type when the call runs on it (null when it has none). */
+export function memoTypeKey(key: string, prepType: string | null): string | null {
+  return key === PREP_KEY ? prepType : key;
+}
+
 /** Words in the conversation before the first proposal (both sides; about half a minute of talk:
  * the 2026-10-03 test call reached 150 only at its last objection, so help ran on the guess). */
 export const FIRST_PROPOSAL_WORDS = 70;

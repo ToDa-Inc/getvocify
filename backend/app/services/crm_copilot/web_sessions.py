@@ -486,7 +486,8 @@ async def live_ask_loop(
                 effort=effort,
                 retry_empty=True,
                 with_data=False,
-                answer_hint=answer_hint(reply_language(text)),
+                # The rep's own words decide: what the turn endpoint appends ([contacts, files, a preparation]) never does.
+                answer_hint=answer_hint(reply_language(text.split("\n\n[", 1)[0])),
                 on_step=on_step,
                 **kwargs,
             )

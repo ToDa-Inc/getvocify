@@ -392,6 +392,71 @@ async def _my_coaching(args: dict, ctx, actor: AskActor) -> dict:
 # ----- team_health --------------------------------------------------------------------------------
 
 
+# Files the rep attached in a preparation chat, read to text by the turn endpoint, waiting for prepare_contact to take
+# them as material (the model never copies a document into a tool call). Keyed by (user, conversation).
+ATTACHED: dict[tuple[str, str], list[tuple[str, str]]] = {}
+
+
+def attach(user_id: str, conversation_id: str, files: list[tuple[str, str]]) -> None:
+    """(name, text) of each file attached to the turn about to run."""
+    if files:
+        ATTACHED[(user_id, conversation_id)] = files
+
+
+async def _prepare_contact(args: dict, ctx, actor: AskActor) -> dict:
+    """Builds, or applies to, a CRM contact's preparation what the rep said and attached, through the preparations
+    endpoint itself (same build, call type and storage as the preparation page). Returns what it changed, by name, and
+    what is still missing, so the answer can say it exactly."""
+    from app.api import call_preps as preps_api
+    from app.services.playbooks import call_preps
+
+    contact_id = str(args.get("contact_id") or "").strip()
+    said = str(args.get("material") or "").strip()
+    files = ATTACHED.pop((actor.user_id, actor.conversation_id or ""), [])
+    material = "\n\n".join([said, *(f"{name}:\n{text}" for name, text in files)]).strip()
+    if not contact_id or not material:
+        return {"ok": False, "error": "contact_id and material are required"}
+    name = str(args.get("contact_name") or "").strip() or None
+    membership = _membership(actor)
+    current = call_preps.read_for_brain(ctx.supabase, actor.company_id, contact_id)
+    if not current:
+        # A first preparation starts from what Vocify already knows about them (the page shows the same lines).
+        try:
+            known = (await preps_api.prep_context(contact_id, supabase=ctx.supabase, membership=membership)).get("known") or []
+        except Exception:
+            known = []
+        if known:
+            material = "\n".join(["Lo que Vocify ya sabe de este contacto:", *(f"- {k['text']}" for k in known), "", material]).strip()
+    body = preps_api.PrepIn(
+        kind="text", payload=material[: call_preps.MAX_TEXT], name=(files[0][0] if files and not said else None),
+        **({"adds_to": current["id"]} if current else {"contact": preps_api.ContactIn(id=contact_id, name=name)}),
+    )
+    try:
+        out = await preps_api.create_prep(body, supabase=ctx.supabase, membership=membership)
+    except HTTPException as exc:
+        code = (exc.detail or {}).get("code") if isinstance(exc.detail, dict) else None
+        return {"ok": False, "error": code or "failed"}
+    prep, changed = out["prep"], list(out.get("changed") or [])
+    record_card(ctx, {"kind": "prep", "prep": prep, "changed": changed})
+    lines = [c for c in prep.get("context") or [] if isinstance(c, dict)]
+    fresh = {c[len("fact:"):] for c in changed if c.startswith("fact:")}
+    return {
+        "ok": True,
+        "new_preparation": not current,
+        "goal": (prep.get("conduct") or {}).get("goal"),
+        "goal_changed": "goal" in changed,
+        "steps": [st.get("label") for st in prep.get("steps") or []],
+        "changed_steps": [st.get("label") for st in prep.get("steps") or [] if st.get("step_id") in changed],
+        "new_facts": [c.get("text") for c in lines if c.get("kind") != "pending" and c.get("text") in fresh],
+        "pending": [c.get("text") for c in lines if c.get("kind") == "pending"],
+        "not_known_yet": [q.get("label") for q in prep.get("qualification") or []],
+        "note": "The preparation (goal, its steps as milestones, what is known, pending and not known yet) is on the rep's "
+                "screen. Never suggest lines to read or answers to objections. Answer in 1-3 "
+                "short sentences: what you added or changed, naming it, then the one thing most worth knowing or checking "
+                "before the call, as a question to the rep. Write in the rep's language (the language of their message).",
+    }
+
+
 async def _team_health(args: dict, ctx, actor: AskActor) -> dict:
     from app.api import team_insights as team_api
     from app.services.crm_copilot import crm_analytics
@@ -495,6 +560,21 @@ MEMBER_TOOLS = [
         "own data. For 'how am I doing', 'what should I improve', 'what is my focus'. Not for the team.",
         {"flow": {"type": "string", "enum": ["sdr", "ae"], "description": "Only for a rep without a fixed sales role."}},
     ),
+    fn(
+        "prepare_contact",
+        "Prepares the rep's next call or meeting with ONE CRM contact: Vocify builds the preparation (the client's facts and "
+        "the steps, each with its question) from what the rep tells about the client, on the call type a meeting with them "
+        "follows, and the live call then runs on it. A second call adds to the same preparation. For 'prepara mi reunión "
+        "con X', 'prepare my call with X: <notes>'. Needs the contact's id: use the one the rep picked with @, else "
+        "search_contacts first (ask which one when several match). Needs material: what the rep wrote about the client; "
+        "with none, ask for it before calling.",
+        {
+            "contact_id": {"type": "string", "description": "The CRM contact id."},
+            "contact_name": {"type": "string"},
+            "material": {"type": "string", "description": "What the rep said about this client or asked to change, word for word. Files they attached are added on their own: never copy them here."},
+        },
+        ["contact_id", "material"],
+    ),
 ]
 
 TEAM_TOOLS = [
@@ -516,4 +596,4 @@ TEAM_TOOLS = [
     ),
 ]
 
-HANDLERS = {"next_actions": _next_actions, "my_coaching": _my_coaching, "team_health": _team_health}
+HANDLERS = {"next_actions": _next_actions, "prepare_contact": _prepare_contact, "my_coaching": _my_coaching, "team_health": _team_health}

@@ -1,8 +1,13 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ClipboardList } from "lucide-react";
+import { ContactPrep } from "@/features/preps/components/ContactPrep";
+import { prepForContactKey, type Prep } from "@/features/preps/api";
+import { prepPath } from "@/features/preps/when";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight, BookOpenText } from "lucide-react";
 import { useAuth } from "@/features/auth";
-import { citedPlaybook, pointsChange, type AskCard, type AskCoachingCard, type AskTeamCard } from "@/lib/ask-cards";
+import { citedPlaybook, pointsChange, type AskCard, type AskCoachingCard, type AskPrepCard, type AskTeamCard } from "@/lib/ask-cards";
 import type { AskEvidence } from "@/lib/ask-thread";
 import { HOS_PERIODS, processHealthView, type ProcessTone } from "@/lib/head-of-sales";
 import { useLanguage } from "@/lib/i18n";
@@ -207,12 +212,56 @@ function PlaybookSources({ evidence }: { evidence: AskEvidence[] }) {
   );
 }
 
+/** The contact's preparation, live: the same block as the dashboard's (call type, more material, archive), seeded with
+ * what this turn built so it shows at once. */
+function PrepCard({ card }: { card: AskPrepCard }) {
+  const queryClient = useQueryClient();
+  // On that contact's preparation page the preparation is the page itself: no copy of it in the chat.
+  const here = useLocation().pathname === prepPath(card.contact.id);
+  const key = prepForContactKey(card.contact.id);
+  useEffect(() => {
+    if (queryClient.getQueryData(key) === undefined) {
+      const prep = card.prep as unknown as Prep;
+      queryClient.setQueryData(key, { prep, motion_key: prep.motion_key ?? null });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [card.contact.id]);
+  if (here) return null;
+  return (
+    <section className={CARD} aria-label={card.contact.name}>
+      <header className="flex items-center gap-2 border-b border-[hsl(var(--hairline))] bg-secondary/25 px-4 py-2">
+        <ClipboardList size={14} strokeWidth={1.5} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+        <p className="min-w-0 flex-1 truncate text-[13px] text-foreground">{card.contact.name}</p>
+        <Link
+          to={prepPath(card.contact.id)}
+          state={{ name: card.contact.name }}
+          aria-label={card.contact.name}
+          className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        >
+          <ArrowUpRight size={14} strokeWidth={1.5} />
+        </Link>
+      </header>
+      <div className="px-4 pb-4 [&>section]:mt-3">
+        <ContactPrep contactId={card.contact.id} name={card.contact.name} />
+      </div>
+    </section>
+  );
+}
+
 export default function AnswerCards({ cards, evidence }: { cards: AskCard[]; evidence: AskEvidence[] }) {
   const playbook = citedPlaybook(evidence);
   if (cards.length === 0 && playbook.length === 0) return null;
   return (
     <div className="space-y-3">
-      {cards.map((card) => (card.kind === "coaching" ? <CoachingCard key="coaching" card={card} /> : <TeamCard key="team" card={card} />))}
+      {cards.map((card) =>
+        card.kind === "coaching" ? (
+          <CoachingCard key="coaching" card={card} />
+        ) : card.kind === "prep" ? (
+          <PrepCard key={`prep-${card.contact.id}`} card={card} />
+        ) : (
+          <TeamCard key="team" card={card} />
+        ),
+      )}
       {playbook.length > 0 ? <PlaybookSources evidence={playbook} /> : null}
     </div>
   );

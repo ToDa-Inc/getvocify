@@ -93,6 +93,8 @@ class LiveReading(BaseModel):
     # The type's name as the rep sees it ("Llamada en frío"); only echoed back.
     type_label: Optional[str] = Field(default=None, max_length=120)
     contact_id: Optional[str] = Field(default=None, max_length=128)
+    # The rep runs this call on the contact's preparation (the island's type selector): its milestones are the steps.
+    prep_active: bool = False
     product_context: Optional[str] = Field(default=None, max_length=8000)
     reason: Reason = "turn_end"
     # The call so far: head and tail as the client keeps them. Turn ids are the identity of everything below.

@@ -44,11 +44,13 @@ def provisional_type(
 
 
 def guess(supabase: Any, company_id: str, user_id: str, kind: str, contact_id: Optional[str]) -> tuple[Optional[str], Optional[str]]:
-    """(type, why) to start the call with, at no model cost. With types by channel: only a type of
+    """(type, why) to start the call with, at no model cost. The type the contact's preparation follows comes first (the
+    call runs on it: Pasos, the cards and the review after the call then agree). With types by channel: only a type of
     this channel (with or without a playbook), starting from the last conversation with the contact,
     else what the capture would start with (the channel's only type or a saved CRM condition)."""
-    from app.services.playbooks import channel_types
+    from app.services.playbooks import call_preps, channel_types
 
+    prep = (call_preps.read_for_brain(supabase, company_id, contact_id) or {}).get("motion_key") if contact_id else None
     last = last_contact_type(supabase, company_id, contact_id)
     if channel_types.enabled(supabase, company_id):
         try:
@@ -56,9 +58,14 @@ def guess(supabase: Any, company_id: str, user_id: str, kind: str, contact_id: O
         except Exception:
             logger.warning("call type: channel types lookup failed", exc_info=True)
             return None, None
+        if prep and prep in keys:
+            return prep, "prep"
         start, _ = channel_types.resolve_at_capture(supabase, company_id, kind=kind, contact_id=contact_id)
         return provisional_type(last, start, keys)
-    return provisional_type(last, rule_type(supabase, company_id, user_id, kind, contact_id), published_keys(supabase, company_id))
+    published = published_keys(supabase, company_id)
+    if prep and prep in published:
+        return prep, "prep"
+    return provisional_type(last, rule_type(supabase, company_id, user_id, kind, contact_id), published)
 
 
 def last_contact_type(supabase: Any, company_id: str, contact_id: Optional[str]) -> Optional[str]:

@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  memoTypeKey,
+  PREP_KEY,
   NO_CALL_TYPE,
   assistCallMode,
   callKind,
@@ -121,5 +123,13 @@ describe("switching the channel live", () => {
   it("never asks the model more than the cap in one call", () => {
     assert.equal(proposalDue({ words: 500, attempts: 0, picked: false, lastConfident: false, total: MAX_PROPOSALS_PER_CALL - 1 }), true);
     assert.equal(proposalDue({ words: 500, attempts: 0, picked: false, lastConfident: false, total: MAX_PROPOSALS_PER_CALL }), false);
+  });
+});
+
+describe("the contact's preparation in the type menu", () => {
+  it("sends the memo with the preparation's own type, never with its menu key", () => {
+    assert.equal(memoTypeKey(PREP_KEY, "discovery"), "discovery");
+    assert.equal(memoTypeKey(PREP_KEY, null), null);
+    assert.equal(memoTypeKey("demo", "discovery"), "demo");
   });
 });

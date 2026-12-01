@@ -11,6 +11,7 @@ import {
   type TurnBody,
 } from "@/lib/ask-thread";
 import { landingConversation, type Landing } from "@/lib/ask-landing";
+import { mentionsIn } from "@/lib/ask-mentions";
 
 const CONVERSATION_KEY = "vocify-ask-conversation";
 const POLL_FAST_MS = 2000;
@@ -45,13 +46,29 @@ export function useAskConversation({
   restoreId = null,
   restoreStored = true,
   onMissing,
-}: { restoreId?: string | null; restoreStored?: boolean; onMissing?: () => void } = {}) {
+  pinnedId = null,
+  turnExtras,
+}: {
+  restoreId?: string | null;
+  restoreStored?: boolean;
+  onMissing?: () => void;
+  /** One fixed conversation (a contact's preparation chat): opened by its id, never the tab's shared one, and a new
+   * conversation under that same id when there is none yet. */
+  pinnedId?: string | null;
+  /** Fields every turn of this conversation carries (a preparation chat's contact). */
+  turnExtras?: () => Record<string, unknown>;
+} = {}) {
   const [thread, dispatch] = useReducer(reduceThread, undefined, emptyThread);
   const initial = useRef<Landing | null>(null);
   if (initial.current === null) {
-    initial.current = landingConversation({ linked: restoreId, stored: storedConversation(), restoreStored, newId: crypto.randomUUID() });
+    initial.current = pinnedId
+      ? { id: pinnedId, fetch: true, remember: false, fallback: pinnedId }
+      : landingConversation({ linked: restoreId, stored: storedConversation(), restoreStored, newId: crypto.randomUUID() });
     if (initial.current.remember) rememberConversationId(initial.current.id);
   }
+  const pinned = useRef(pinnedId);
+  const extras = useRef(turnExtras);
+  extras.current = turnExtras;
   // Each open (and a new conversation) supersedes the ones before: a late read never replaces it.
   const openSeq = useRef(0);
   const missing = useRef(onMissing);
@@ -106,7 +123,7 @@ export function useAskConversation({
   );
 
   const runTurn = useCallback(
-    async (text: string) => {
+    async (text: string, files: { kind: string; payload: string; name: string }[] = []) => {
       const clientTurnId = crypto.randomUUID();
       stopPolling();
       abort.current?.abort();
@@ -118,7 +135,13 @@ export function useAskConversation({
       try {
         const response = await api.openStream(
           `/ask/conversations/${conversationRef.current}/turns/stream`,
-          { client_turn_id: clientTurnId, text },
+          {
+            client_turn_id: clientTurnId,
+            text,
+            ...(mentionsIn(text).length ? { mentions: mentionsIn(text) } : {}),
+            ...(files.length ? { attachments: files } : {}),
+            ...(extras.current?.() ?? {}),
+          },
           controller.signal,
         );
         const reader = response.body?.getReader();
@@ -152,10 +175,11 @@ export function useAskConversation({
   );
 
   const send = useCallback(
-    (text: string) => {
-      const clean = text.trim();
+    (text: string, files: { kind: string; payload: string; name: string }[] = []) => {
+      // A file sent alone still is a message: its name is what the bubble shows.
+      const clean = text.trim() || files.map((f) => f.name).join(", ");
       if (!clean || isBusy(threadRef.current)) return;
-      void runTurn(clean);
+      void runTurn(clean, files);
     },
     [runTurn],
   );
@@ -223,7 +247,7 @@ export function useAskConversation({
       const seq = ++openSeq.current;
       const body = await api.get<{ turns: TurnBody[] }>(`/ask/conversations/${id}`);
       if (seq !== openSeq.current || !alive.current) return false;
-      rememberConversationId(id);
+      if (!pinned.current) rememberConversationId(id);
       setConversationId(id);
       conversationRef.current = id;
       dispatch({ type: "restore", messages: messagesFromTurns(body.turns) });

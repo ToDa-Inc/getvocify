@@ -10,6 +10,8 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
+import logging
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -68,9 +70,74 @@ def set_ask_store(store) -> None:
     _store = store
 
 
+class Mention(BaseModel):
+    """A CRM contact the rep picked with @ in the composer."""
+
+    id: str = Field(min_length=1, max_length=64)
+    name: str = Field(default="", max_length=200)
+
+
+class Attachment(BaseModel):
+    """A file the rep attached to the message: a PDF, an audio recording or a text file, in base64 (text as is)."""
+
+    kind: Literal["text", "pdf", "audio"] = "pdf"
+    payload: str = Field(min_length=1, max_length=20_000_000)
+    name: str = Field(default="", max_length=200)
+
+
 class TurnRequest(BaseModel):
     client_turn_id: str = Field(min_length=1, max_length=128)
     text: str = Field(min_length=1, max_length=4000)
+    mentions: list[Mention] = Field(default_factory=list, max_length=5)
+    # The chat of one contact's preparation (the preparation page): every message is about preparing that conversation.
+    prep: Optional[Mention] = None
+    attachments: list[Attachment] = Field(default_factory=list, max_length=3)
+
+    def for_model(self, attached: Optional[list[tuple[str, str]]] = None) -> str:
+        """The question as the model reads it: what the rep typed (their bubble shows only that), plus the contacts
+        picked with @, the files attached and, in a preparation's chat, what this chat is for."""
+        parts = [self.text]
+        if self.mentions:
+            picked = "; ".join(f"{m.name or m.id} (contact_id {m.id})" for m in self.mentions)
+            parts.append(f"[Contacts the rep picked with @: {picked}]")
+        if attached:
+            if self.prep:
+                names = ", ".join(name or "file" for name, _ in attached)
+                parts.append(f"[Attached: {names}. prepare_contact adds them to the preparation on its own.]")
+            else:
+                parts.extend(f"[Attached file {name or ''}:]\n{text[:8000]}" for name, text in attached)
+        if self.prep:
+            parts.append(
+                f"[This chat is the preparation of the rep's next conversation (call or meeting) with {self.prep.name or 'this contact'} "
+                f"(contact_id {self.prep.id}); the preparation is on screen under this chat. Whatever the rep says or attaches "
+                "about them, or asks to change, apply it with prepare_contact (that contact_id) before answering. If it is "
+                "only a question, answer it. Answer in the language of the rep's message.]")
+        return "\n\n".join(parts)
+
+
+async def _read_attachments(body: "TurnRequest") -> list[tuple[str, str]]:
+    """(name, text) of each attached file, read the way a playbook source is read. One that cannot be read is skipped."""
+    from app.services.playbooks.api_support import StructureRequest, read_source
+
+    out: list[tuple[str, str]] = []
+    for item in body.attachments:
+        try:
+            text = (await read_source(StructureRequest(kind=item.kind, payload=item.payload, name=item.name or None))).strip()
+        except Exception:
+            logging.getLogger(__name__).info("ask: an attachment could not be read", exc_info=True)
+            continue
+        if text:
+            out.append((item.name, text))
+    return out
+
+
+async def _model_text(body: "TurnRequest", membership: Membership, conversation_id: str) -> str:
+    attached = await _read_attachments(body) if body.attachments else []
+    if attached and body.prep:
+        from app.services.crm_copilot import brain_tools
+
+        brain_tools.attach(membership.user_id, conversation_id, attached)
+    return body.for_model(attached)
 
 
 class ConfirmRequest(BaseModel):
@@ -277,7 +344,7 @@ async def post_turn(
         progress_start(progress_key)
         try:
             _hydrate(membership, conversation_id)
-            turn = await _finish(turn, body.text)
+            turn = await _finish(turn, await _model_text(body, membership, conversation_id))
             _stage_confirmation(turn, membership.user_id, conversation_id)
             _remember_turn(membership, conversation_id, turn)
         finally:
@@ -366,7 +433,7 @@ async def post_turn_stream(
 
         stream = replay()
     else:
-        queue, _task = _start_turn(turn, body.text, membership, conversation_id)
+        queue, _task = _start_turn(turn, await _model_text(body, membership, conversation_id), membership, conversation_id)
 
         async def live():
             yield _sse({"type": "turn", "turn_id": turn["turn_id"], "replayed": False})
@@ -482,7 +549,7 @@ def _has_hubspot(supabase, user_id: str) -> bool:
 
 
 @router.get("/suggestions")
-async def get_suggestions(membership: Membership = Depends(get_membership), supabase=Depends(get_supabase)):
+def get_suggestions(membership: Membership = Depends(get_membership), supabase=Depends(get_supabase)):
     """Questions this account can actually answer. A new account gets none, not a fixed list."""
     try:
         ids = suggestions.compute(

@@ -106,7 +106,8 @@ THREE OUTPUTS
     It deserves its answer even with no problem or need behind it.
   · They gave an objection as the reason not to go on. A bare objection, with nothing more valuable in the same words,
     is answered and not passed over («no es buen momento», «ya tenemos algo parecido», «mándamelo por correo»), with
-    the approved answer when the playbook has one.
+    the approved answer when the playbook has one. What that answer would ask them that they already told in this call
+    is not asked again: the card uses what they said (their figures, their words) and asks what is still unknown.
   · They called out something about this call itself that puts trust at risk (that it is a cold call, where the rep got
     their number, that the rep got something about them wrong). Acknowledge it plainly and give the concrete reason
     for the call; never deny it or go on as if it had not been said.
@@ -130,7 +131,9 @@ THREE OUTPUTS
     next step toward the goal of the call is there to be taken. Do: make it concrete and easy, lower the risk with what
     the SOURCES really offer, and ask for the step the playbook's goal names (a short meeting, the person who decides)
     when it has not been asked for yet. Avoid: naming a day or an hour nobody said; asking again for a step THE THREAD
-    shows was already asked for and they have not answered.
+    shows was already asked for and they have not answered. Another team or person they name while describing what they
+    do («eso lo lleva otro departamento») is who is involved, not yet a condition: while no need of theirs is on the
+    table, bringing them in skips the discovery; it becomes the move once there is something worth bringing them in for.
 - Silence: everything else.
 
 READ BETWEEN THE LINES. The most valuable card is the one the rep would not have seen alone: what their words imply
@@ -1088,12 +1091,18 @@ async def read_card(body: Any, ctx: Any) -> dict:
     if pending and status == "no_card":  # a card on screen it did not account for: a new line replaces it
         status = "replace"
     trace["card_on_screen"] = status
+    wrong = None
     if pending and status in ("invalid", "withdraw"):
         # Wrong now (it contradicts them, they answered it): off at once. Only no longer the best: not before it was read.
         if status == "withdraw" and now - pending["visible_t"] < MIN_READ_S:
             return finish("keep:card_on_screen_too_new")
         result["closed"] = [{"id": pending["id"], "outcome": "gone"}]
-        return finish(status)
+        if status == "withdraw" or out.get("decision") != "card" or not (out.get("line") or "").strip():
+            return finish(status)
+        # Wrong, and the same reading has the move for what they said instead: it is shown, not thrown away with the wrong
+        # card, which the rep never used and so does not pace it (INDOTEL replay, 2026-12-01: «¿cuántos errores os aparecen en
+        # ese mes de revisión?» after «dos personas un mes cada trimestre» was lost with the card it made wrong).
+        wrong, pending = pending, None
     if pending and status == "keep":
         return finish("keep")
     if out.get("decision") != "card" or not (out.get("line") or "").strip():
@@ -1114,7 +1123,8 @@ async def read_card(body: Any, ctx: Any) -> dict:
         return moment == "asked" or flagged or reading.get("kind") in RESPONDS
 
     responds = responding(out)
-    if not pending and not (responds or moment == "them_urgent") and shown and now - shown[-1]["visible_t"] < MIN_GAP_S:
+    paced = [c for c in shown if c is not wrong]
+    if not pending and not (responds or moment == "them_urgent") and paced and now - paced[-1]["visible_t"] < MIN_GAP_S:
         return finish("drop:too_soon_after_last_card")
     if pending:
         # For the log: how old the card on screen is, what kind it is, and whether this client says which kind (a
@@ -1189,6 +1199,6 @@ async def read_card(body: Any, ctx: Any) -> dict:
                                     read=out.get("read") if out.get("kind") != "answer" else None,
                                     quote=out.get("because") if out.get("kind") == "answer" and trace.get("because_in_their_words") else None)]
     # One card on screen: whatever was still open fades where it is ("gone"), replaced or not.
-    result["closed"] = [{"id": s["id"], "outcome": "gone"} for s in shown if s.get("open", True)]
-    trace["replaces"] = replaces
-    return finish(status if pending else "shown")
+    result["closed"] = [{"id": s["id"], "outcome": "gone"} for s in shown if s.get("open", True) or s is wrong]
+    trace["replaces"] = replaces or (wrong and wrong["id"])
+    return finish(status if pending else "invalid:shown" if wrong else "shown")

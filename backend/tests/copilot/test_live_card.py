@@ -418,6 +418,12 @@ def test_the_card_the_rep_has_not_used_yet_stays_changes_or_goes_as_the_reading_
     fake_model(monkeypatch, answer(card_on_screen="invalid", decision="silence", line=""))
     result = run(live_card.read_card(reading_with(on(1)), CTX))
     assert result["event"] == "invalid" and result["closed"] == [{"id": "a", "outcome": "gone"}]
+    # Wrong, with the move for what they said instead: shown at once, not lost with the card it made wrong, which the rep
+    # never used and so does not hold the new one back (INDOTEL replay, 2026-12-01).
+    fake_model(monkeypatch, answer(card_on_screen="invalid"))
+    result = run(live_card.read_card(reading_with(on(1)), CTX))
+    assert result["event"] == "invalid:shown" and result["points"] and result["closed"] == [{"id": "a", "outcome": "gone"}]
+    assert result["trace"]["replaces"] == "a"
     fake_model(monkeypatch, answer(card_on_screen="withdraw", decision="silence", line=""))
     result = run(live_card.read_card(reading_with(on(1)), CTX))
     assert result["event"] == "keep:card_on_screen_too_new" and result["closed"] == []

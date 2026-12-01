@@ -124,6 +124,8 @@ export type ReadingCall = {
   callMode: "softphone" | "meeting";
   contactId?: string | null;
   typeKey?: string | null;
+  /** The call runs on the contact's preparation (the backend uses its milestones as the steps). */
+  prepActive?: boolean;
   typeLabel?: string | null;
 };
 
@@ -156,6 +158,7 @@ export function buildReading(input: {
     call_mode: call.callMode,
     language: "auto",
     ...(call.typeKey ? { sales_motion_key: call.typeKey } : {}),
+    ...(call.prepActive ? { prep_active: true } : {}),
     ...(call.typeLabel ? { type_label: call.typeLabel } : {}),
     ...(call.contactId ? { contact_id: call.contactId } : {}),
     reason,
@@ -337,6 +340,17 @@ type PartListsLike = Record<string, { parts: StepPart[]; need: number }> | null 
  * The playbook of the call's type as the views draw it: the editor's steps and criteria, with the producer's aids and the
  * parts it listed for steps whose criterion lists them.
  */
+/**
+ * The call type's playbook with a preparation's unknowns (what is not known yet about this client) added to what to find
+ * out, by label, never twice; its steps untouched (a preparation is context, never a script). Pure.
+ */
+export function withPrepUnknowns(editor: EditorLike, unknowns: { criterion_id: string; label: string }[]): EditorLike {
+  if (!unknowns.length) return editor;
+  const have = new Set((editor?.qualification ?? []).map((q) => q.label.trim().toLowerCase()));
+  const extra = unknowns.filter((q) => q.criterion_id && !have.has(q.label.trim().toLowerCase()));
+  return { ...(editor ?? {}), qualification: [...(editor?.qualification ?? []), ...extra] };
+}
+
 export function playbookView(input: {
   key: string | null;
   name: string | null;
@@ -663,20 +677,36 @@ export type LiveContact = {
   company: string | null;
   first: boolean;
   lines: string[];
-  prep?: { name: string; goal: string | null } | null;
+  prep?: { name: string; goal: string | null; pending: string[]; unknowns: string[] } | null;
   fields?: { label: string; value: string }[];
 };
 
 /** The contact with what the call reads about them besides their history: the preparation and the CRM fields. */
 export function contactContext(
   contact: LiveContact | null,
-  prep: { name: string; conduct?: { goal?: string } | null } | null | undefined,
+  prep:
+    | {
+        name: string;
+        conduct?: { goal?: string } | null;
+        context?: { text: string; kind?: string }[];
+        qualification?: { label: string }[];
+      }
+    | null
+    | undefined,
   fields: { label: string; value: string }[] | null | undefined,
 ): LiveContact | null {
   if (!contact) return null;
   return {
     ...contact,
-    prep: prep ? { name: prep.name, goal: prep.conduct?.goal?.trim() || null } : null,
+    // The island shows the preparation as it is: its goal, what is pending with them, what is not known yet.
+    prep: prep
+      ? {
+          name: prep.name,
+          goal: prep.conduct?.goal?.trim() || null,
+          pending: (prep.context ?? []).filter((c) => c.kind === "pending").map((c) => c.text),
+          unknowns: (prep.qualification ?? []).map((q) => q.label),
+        }
+      : null,
     fields: (fields ?? []).filter((f) => f.label.trim() && f.value.trim()).map(({ label, value }) => ({ label, value })),
   };
 }

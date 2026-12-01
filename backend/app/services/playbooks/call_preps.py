@@ -6,9 +6,11 @@ specific to this client, with its own steps (each with the question to ask), obj
 trabajamos» and `context`, the client's facts the brain may cite (source "client"). It is assigned to a CRM contact, and
 optionally to one calendar meeting with them.
 
-While a call with that contact runs, the preparation REPLACES the call type's playbook for the brain (Dani, 2026-11-30):
-its steps, what to find out and «Cómo trabajamos» take the type's place, its objections come first, and the company's
-approved answers stay as facts (a preparation says how to run the call, not what the product costs). A preparation
+A preparation is CONTEXT AND INTENT, never a script (Dani, 2026-12-01: the rep runs the conversation their own way;
+Vocify guides and amplifies, it does not penalise): the goal of this conversation, what is known about the client,
+what is pending with them and what is not known yet. No per-client steps, questions or objection answers. While a call
+with that contact runs it ADDS to the call type's playbook, never replaces it: the client's facts and pending items as
+the brain's "client" source, its goal over the type's, and what is not known yet as more data to find out. A preparation
 assigned to a meeting applies only around that meeting's time (MEETING_BEFORE / MEETING_AFTER); one assigned to the
 contact alone applies to every call with them until it is archived. The newest that applies wins.
 
@@ -18,6 +20,7 @@ Until the migration is applied the SQL store raises PrepsUnavailable (`not_activ
 from __future__ import annotations
 
 import dataclasses
+import json
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional, Protocol
@@ -34,8 +37,6 @@ MEETING_AFTER = timedelta(hours=3)
 _MISSING_MARKERS = ("does not exist", "could not find", "pgrst205", "42p01")
 COLUMNS = ("id,company_id,created_by,name,source_text,context,motion_key,steps,objections,qualification,conduct,contact_id,"
            "contact_name,calendar_event_id,event_title,event_start,archived_at,created_at,updated_at")
-
-
 class PrepsUnavailable(Exception):
     """Migration 091 is not applied: the `call_preps` table is not there."""
 
@@ -66,36 +67,27 @@ MAX_OBJECTIONS = 8
 MAX_FACTS = 12
 MAX_FACT = 240
 
-BUILD_SYSTEM = """You build the PREPARATION a sales rep takes into the calls of ONE sale. You get:
-- MOLDE: how this company runs this kind of call (its call type: steps, what to find out, objections and «Cómo
-  trabajamos»). It may be empty.
-- OFFER and COMPANY KNOWLEDGE: what the company sells and which situation calls for what.
-- MATERIAL: what the rep loaded about this client (a regulation, a document of theirs, notes, the kind of organisation).
+BUILD_SYSTEM = """You prepare a sales rep for their NEXT CONVERSATION (call or meeting) with ONE client. Not a script: the
+rep runs the conversation their own way. You give them context and intent. You get:
+- MOLDE: how this company runs this kind of conversation (its call type: its steps, what to find out, its goal). It may be
+  empty.
+- OFFER: what the company sells.
+- MATERIAL: what is known about this client (earlier conversations, CRM, what the rep loaded: notes, documents).
 
-Apply the MOLDE to the MATERIAL: the molde's way of working made specific to THIS client. Never invent: a fact about the
-client comes only from MATERIAL, a fact about the company only from OFFER and COMPANY KNOWLEDGE.
-0. name: who this preparation is for, at most 5 words, from MATERIAL (the client's name and, when it helps, the subject:
-   «INDOTEL, calidad y estadística»).
-1. context: the facts of this client the assistant may cite in the call, each at most 30 words, numbers, names and dates
-   exactly as MATERIAL writes them. "approx": true when MATERIAL says it is approximate, unconfirmed or to be checked.
-   When MATERIAL says that of all of it («información aproximada, confirmar»), EVERY fact has "approx": true and no
-   fact repeats that remark. Only facts that matter for this sale; at most 12.
-2. steps: as many as THIS client needs, from 2 to 8: the molde's steps in its order, one split in two when the material
-   gives each part its own weight (two regulations, two areas), one left out when the material makes it pointless.
-   No molde: the steps a consultative conversation with this client needs. Each step: step_id (snake_case), label (at
-   most 5 words), criterion (when the rep has done it, at most 25 words, about this client) and example: the question
-   the rep asks in this step, at most 25 words, built on THIS client's material (its rules, deadlines, areas, words), a
-   question about how they work, never stating a fact MATERIAL does not give. When a fact is approximate the question
-   checks it. Use the form of address the molde uses (tú or usted); with no molde, tú.
-3. qualification: what to find out with this client, at most 8, each {criterion_id, label (at most 5 words), good (a
-   good answer for this client, at most 25 words)}.
-4. objections: the molde's objections that can come up with this client, plus one the MATERIAL itself points to (a
-   deadline, a change, a constraint it names), never one you imagine; at most 8,
-   each {id, category ("price", "timing", "authority", "competitor", "status_quo", "trust" or "custom"), label, trigger
-   (their likely words), guidance (what to do, at most 30 words)}.
-5. conduct: «Cómo trabajamos» for this sale: {goal, also_good, stop_when, criteria ["cuando … → …", at most 8],
-   situations [{name, when, do, example, avoid}, at most 4]}, the molde's adjusted to this client.
-Write in the language of the MATERIAL. Return JSON only with keys name, context, steps, qualification, objections, conduct."""
+Never invent: a fact about the client comes only from MATERIAL. Return JSON with:
+0. name: who this is for, at most 5 words («Carlos, Chekin»).
+1. goal: what a good outcome of THIS conversation is, one line, at most 20 words, from MATERIAL and the MOLDE's goal.
+2. context: the facts about this client that matter for this sale, each at most 30 words, numbers, names and dates
+   exactly as MATERIAL writes them; "approx": true when MATERIAL says it is approximate or to be checked. At most 10.
+3. steps: REQUIRED, 3 to 6: the milestones of THIS conversation with this client, in a sensible order, from the MOLDE's
+   way of running this kind of conversation made specific to what is known (who decides, what is pending, the goal).
+   Each {step_id (snake_case), label (at most 6 words: what gets done, «Dimensionar el piloto»), criterion (when it is
+   done, at most 20 words)}. A milestone, never a line to say or a question to read: the rep reaches it their own way.
+4. pending: what is open with them (promised, owed, agreed to do, a date set), each at most 20 words. At most 5. [] if none.
+5. unknowns: what matters for this sale and is NOT known yet (who else decides, budget, timing, current tool...), the
+   MOLDE's "what to find out" minus what MATERIAL already answers. Each a label of at most 5 words, never a question,
+   never how to ask it. At most 6.
+Write in the language of the MATERIAL. JSON only: {name, goal, steps, context, pending, unknowns}."""
 
 
 def _slug(value: Any, fallback: str) -> str:
@@ -111,20 +103,14 @@ def _text(value: Any, limit: int) -> str:
 
 
 def molde_text(snapshot: Optional[dict], conduct: Optional[dict]) -> str:
-    """The call type a preparation starts from, as the builder reads it: its steps, what to find out, its own objections
-    and «Cómo trabajamos». "" when the company has none."""
+    """What a preparation takes from the call type: its name, its steps (the milestones start from them), what to find out
+    and its goal. Not its objection answers (the call already has those). "" when the company has none."""
     from app.services.copilot import live_brain as brain
 
-    if not snapshot:
-        return conduct_mod.brain_text(conduct, "") if conduct else ""
-    own = [e for e in snapshot.get("entries") or [] if isinstance(e, dict) and e.get("guidance")]
-    objections = "\n".join(f"- {_text(e.get('label') or e.get('category'), 80)}: {_text(e.get('guidance'), 300)}" for e in own)
-    parts = [f"CALL TYPE: {_text(snapshot.get('name') or snapshot.get('sales_motion_key'), 80)}",
-             brain.steps_block(snapshot), brain.qualification_block(snapshot)]
-    if objections:
-        parts.append("OBJECTIONS\n" + objections)
-    if conduct:
-        parts.append(conduct_mod.brain_text(conduct, ""))
+    goal = _text((conduct or {}).get("goal"), 300)
+    parts = [f"CALL TYPE: {_text((snapshot or {}).get('name') or (snapshot or {}).get('sales_motion_key'), 80)}" if snapshot else "",
+             brain.steps_block(snapshot) if snapshot else "", brain.qualification_block(snapshot) if snapshot else "",
+             f"GOAL: {goal}" if goal else ""]
     return "\n\n".join(p for p in parts if p)
 
 
@@ -134,65 +120,120 @@ def _numbers_in(text: str) -> set[str]:
     return set(re.findall(r"\d+(?:[.,]\d+)?", text or ""))
 
 
+MAX_PENDING = 5
+MAX_UNKNOWNS = 6
+MAX_PREP_STEPS = 6
+
+
 def normalize_built(raw: Any, material: str) -> dict:
-    """The model's preparation, kept to its shape and limits. A client fact with a number the material does not have is
-    dropped: the brain cites these facts as true. Pure."""
+    """The model's preparation, kept to its shape and limits, in the stored columns: `context` holds the facts and the
+    pending items ({text, approx, kind: "fact" | "pending"}), `qualification` what is not known yet ({criterion_id,
+    label}), `conduct` the goal. No steps and no objections. A fact with a number the material does not have is dropped:
+    the brain cites these facts as true. Pure."""
     raw = raw if isinstance(raw, dict) else {}
     known = _numbers_in(material)
-    context = []
-    for item in raw.get("context") or []:
-        text = _text(item.get("text") or item.get("fact") if isinstance(item, dict) else item, MAX_FACT)
-        if text and _numbers_in(text) <= known:
-            context.append({"text": text, "approx": bool(isinstance(item, dict) and item.get("approx"))})
-    steps, seen = [], set()
+
+    def lines(items: Any, kind: str, limit: int) -> list[dict]:
+        out = []
+        for item in items or []:
+            text = _text(item.get("text") or item.get("fact") if isinstance(item, dict) else item, MAX_FACT)
+            if text and _numbers_in(text) <= known:
+                out.append({"text": text, "approx": bool(isinstance(item, dict) and item.get("approx")), "kind": kind})
+        return out[:limit]
+
+    # A stored preparation read back (`kind` on each line) or the model's answer (separate lists).
+    stored = [c for c in raw.get("context") or [] if isinstance(c, dict) and c.get("kind") == "pending"]
+    facts = lines([c for c in raw.get("context") or [] if not (isinstance(c, dict) and c.get("kind") == "pending")], "fact", MAX_FACTS)
+    pending = lines([*stored, *(raw.get("pending") or [])], "pending", MAX_PENDING)
+    unknowns, seen = [], set()
+    for i, item in enumerate([*(raw.get("unknowns") or []), *(raw.get("qualification") or [])]):
+        label = _text(item.get("label") if isinstance(item, dict) else item, 60)
+        cid = _slug((item.get("criterion_id") if isinstance(item, dict) else None) or label, f"dato_{i + 1}")
+        if label and cid not in seen:
+            seen.add(cid)
+            unknowns.append({"criterion_id": cid, "label": label})
+    steps, taken = [], set()
     for i, item in enumerate(raw.get("steps") or []):
-        if not isinstance(item, dict) or not _text(item.get("label"), 80):
+        if not isinstance(item, dict) or not _text(item.get("label"), 60):
             continue
         sid = _slug(item.get("step_id") or item.get("label"), f"paso_{i + 1}")
-        if sid in seen:
+        if sid in taken:
             continue
-        seen.add(sid)
-        steps.append({"step_id": sid, "label": _text(item.get("label"), 80), "criterion": _text(item.get("criterion"), 400),
-                      "example": _text(item.get("example"), 300)})
-    qualification, seen = [], set()
-    for i, item in enumerate(raw.get("qualification") or []):
-        if not isinstance(item, dict) or not _text(item.get("label"), 80):
-            continue
-        cid = _slug(item.get("criterion_id") or item.get("label"), f"dato_{i + 1}")
-        if cid in seen:
-            continue
-        seen.add(cid)
-        qualification.append({"criterion_id": cid, "label": _text(item.get("label"), 80), "good": _text(item.get("good"), 300)})
-    objections, seen = [], set()
-    for i, item in enumerate(raw.get("objections") or []):
-        if not isinstance(item, dict) or not _text(item.get("guidance"), 400):
-            continue
-        oid = _slug(item.get("id") or item.get("label"), f"objecion_{i + 1}")
-        if oid in seen:
-            continue
-        seen.add(oid)
-        category = item.get("category") if item.get("category") in ("price", "timing", "authority", "competitor", "status_quo",
-                                                                     "trust") else "custom"
-        objections.append({"id": oid, "category": category, "label": _text(item.get("label"), 80),
-                           "trigger": _text(item.get("trigger"), 200), "guidance": _text(item.get("guidance"), 400)})
-    conduct = conduct_mod.normalize(raw.get("conduct")) if isinstance(raw.get("conduct"), dict) else None
-    return {"name": _text(raw.get("name"), MAX_NAME), "context": context[:MAX_FACTS], "steps": steps[:MAX_STEPS], "qualification": qualification[:MAX_QUALIFICATION],
-            "objections": objections[:MAX_OBJECTIONS], "conduct": conduct}
+        taken.add(sid)
+        steps.append({"step_id": sid, "label": _text(item.get("label"), 60), "criterion": _text(item.get("criterion"), 200)})
+    goal = _text(raw.get("goal") or ((raw.get("conduct") or {}).get("goal") if isinstance(raw.get("conduct"), dict) else ""), 200)
+    return {"name": _text(raw.get("name"), MAX_NAME), "context": facts + pending, "qualification": unknowns[:MAX_UNKNOWNS],
+            "conduct": {"goal": goal} if goal else None, "steps": steps[:MAX_PREP_STEPS], "objections": []}
 
 
 async def build(material: str, *, molde: str, offer: str, knowledge: str, llm: Any = None) -> dict:
-    """{name, context, steps, qualification, objections, conduct} for one sale: the call type (`molde`) applied to what the rep
-    loaded (`material`). Raises when the model cannot be reached (the caller answers 502)."""
+    """{name, context, qualification, conduct} for one sale (goal, facts and pending, what is not known yet; no steps or
+    objections): the call type (`molde`) read against what is known (`material`). Raises when the model cannot be
+    reached (the caller answers 502)."""
     from app.services.llm import LLMClient
 
-    user = (f"MOLDE:\n{molde or '(none)'}\n\nOFFER:\n{offer or '(none)'}\n\n{knowledge or 'COMPANY KNOWLEDGE: (none)'}\n\n"
-            f"MATERIAL:\n{material}")
+    # The company's knowledge stays out: a preparation is about this client, and it made the call ~11k tokens (42 s).
+    user = f"MOLDE:\n{molde or '(none)'}\n\nOFFER:\n{offer[:1500] or '(none)'}\n\nMATERIAL:\n{material}"
     raw = await (llm or LLMClient()).chat_json(
-        [{"role": "system", "content": BUILD_SYSTEM}, {"role": "user", "content": user}], temperature=0.0)
+        [{"role": "system", "content": BUILD_SYSTEM}, {"role": "user", "content": user}], temperature=0.0, reasoning_effort="none")
     return normalize_built(raw, material)
 
 
-# ---------- store ----------
+UPDATE_SYSTEM = """You update the PREPARATION a sales rep takes into the next conversation (call or meeting) with ONE client:
+context and intent, never a script. You get CURRENT (JSON: name, goal, context, pending, unknowns, with the rep's own
+edits; steps are this conversation's milestones), NEW (what the rep just said, wrote or attached: new facts, or an
+instruction: add, change or remove something),
+and the MOLDE (the call type's goal and what to find out).
+
+Return the WHOLE preparation, same JSON shape and limits as CURRENT, changed ONLY where NEW implies it:
+- New facts go into context (each at most 30 words, numbers, names and dates exactly as NEW writes them); something open
+  with them (owed, promised, a date) into pending; an unknown that NEW answers leaves unknowns; the goal changes only
+  when NEW changes what this conversation is for.
+- A step (milestone) is added, changed or removed only when NEW asks for it or makes one pointless; there are always 3
+  to 6, each {step_id, label (at most 6 words), criterion (when it is done)}, never a line to say or a question to read.
+- An instruction is applied literally.
+- Everything else stays EXACTLY as in CURRENT, word for word. Never invent a fact.
+Never add answers to objections or lines to read: the rep runs the conversation their own way.
+Write in the language CURRENT is written in. JSON only."""
+
+
+async def update(current: dict, new: str, *, material: str, molde: str, offer: str, knowledge: str, llm: Any = None) -> dict:
+    """The preparation with what the rep just added or asked (`new`) applied, the rest as it was (their edits kept), plus
+    `changed` (the step and objection ids it touched). `material`: everything loaded so far, for the numbers check."""
+    from app.services.llm import LLMClient
+
+    lines = [c for c in current.get("context") or [] if isinstance(c, dict)]
+    keep = {"name": current.get("name"), "goal": (current.get("conduct") or {}).get("goal"),
+            "steps": [{k: st.get(k) for k in ("step_id", "label", "criterion")} for st in current.get("steps") or [] if isinstance(st, dict)],
+            "context": [{"text": c.get("text"), "approx": c.get("approx")} for c in lines if c.get("kind") != "pending"],
+            "pending": [c.get("text") for c in lines if c.get("kind") == "pending"],
+            "unknowns": [q.get("label") for q in current.get("qualification") or [] if isinstance(q, dict)]}
+    user = f"CURRENT:\n{json.dumps(keep, ensure_ascii=False)}\n\nNEW:\n{new}\n\nMOLDE:\n{molde or '(none)'}"
+    raw = await (llm or LLMClient()).chat_json(
+        [{"role": "system", "content": UPDATE_SYSTEM}, {"role": "user", "content": user}], temperature=0.0, reasoning_effort="none")
+    # Facts already in the preparation keep their numbers: the check reads them as material too.
+    known = " ".join(str(c.get("text") or "") for c in current.get("context") or [] if isinstance(c, dict))
+    out = normalize_built(raw, f"{material}\n{new}\n{known}")
+    out["changed"] = changed_ids(current, out)
+    return out
+
+
+def changed_ids(before: dict, after: dict) -> list[str]:
+    """What `after` adds or rewrites compared with `before`: "goal", "fact:<text>" for a new fact or pending line, and the
+    criterion_id of a new unknown. Pure."""
+    out: list[str] = []
+    if ((after.get("conduct") or {}).get("goal") or "") != ((before.get("conduct") or {}).get("goal") or ""):
+        out.append("goal")
+    had = {" ".join(str(c.get("text") or "").split()) for c in before.get("context") or [] if isinstance(c, dict)}
+    out += [f"fact:{c.get('text')}" for c in after.get("context") or [] if isinstance(c, dict)
+            and " ".join(str(c.get("text") or "").split()) not in had]
+    steps = {st.get("step_id"): (st.get("label"), st.get("criterion")) for st in before.get("steps") or [] if isinstance(st, dict)}
+    out += [str(st.get("step_id")) for st in after.get("steps") or [] if isinstance(st, dict)
+            and steps.get(st.get("step_id")) != (st.get("label"), st.get("criterion"))]
+    asked = {q.get("criterion_id") for q in before.get("qualification") or [] if isinstance(q, dict)}
+    out += [str(q.get("criterion_id")) for q in after.get("qualification") or [] if isinstance(q, dict)
+            and q.get("criterion_id") not in asked]
+    return out
 
 
 class PrepsStore(Protocol):
@@ -345,42 +386,46 @@ def entry_id(objection: dict) -> str:
     return f"prep:{objection.get('id') or objection.get('category') or 'other'}"
 
 
-def snapshot(base: Optional[dict], prep: dict) -> dict:
-    """The call's playbook: the preparation's steps and what to find out, its objections first, the company's approved
-    answers after (they are the product's facts). Pure."""
-    entries = [
-        {"entry_id": entry_id(o), "category": o.get("category") or "custom", "label": o.get("label") or "",
-         "trigger": o.get("trigger") or "", "guidance": o.get("guidance") or ""}
-        for o in prep.get("objections") or [] if isinstance(o, dict) and str(o.get("guidance") or "").strip()
-    ]
-    return {
-        **{k: v for k, v in (base or {}).items() if k not in ("steps", "entries", "qualification", "version_id")},
-        "sales_motion_key": "prep",
-        "version_id": f"prep:{prep.get('id')}",
-        "steps": [dict(s) for s in prep.get("steps") or [] if isinstance(s, dict) and s.get("step_id")],
-        "qualification": [dict(q) for q in prep.get("qualification") or [] if isinstance(q, dict) and q.get("criterion_id")],
-        "entries": entries + list((base or {}).get("entries") or []),
-    }
+def snapshot(base: Optional[dict], prep: dict, active: bool = False) -> dict:
+    """The call's playbook with the preparation. `active` (the rep runs the call on the preparation, the island's type
+    selector): its milestones are the call's steps. Either way the type's answers and version stay, and what is not
+    known yet about this client joins what to find out. Pure."""
+    base = dict(base or {})
+    have = {str(q.get("label") or "").strip().lower() for q in base.get("qualification") or [] if isinstance(q, dict)}
+    extra = [dict(q) for q in prep.get("qualification") or []
+             if isinstance(q, dict) and q.get("criterion_id") and str(q.get("label") or "").strip().lower() not in have]
+    out = {**base, "qualification": [*(base.get("qualification") or []), *extra]}
+    steps = [dict(st) for st in prep.get("steps") or [] if isinstance(st, dict) and st.get("step_id")]
+    if active and steps:
+        out["steps"] = steps
+    return out
 
 
-def brain_context(base: Any, prep: Optional[dict]) -> Any:
-    """The reading's context with the preparation in place of the type's playbook; `base` unchanged without one."""
+def brain_context(base: Any, prep: Optional[dict], active: bool = False) -> Any:
+    """The reading's context with the preparation: the client's facts and pending items as the "client" source and what is
+    not known yet, always; on a call run on the preparation (`active`), its goal and its milestones as the steps. The
+    type's answers and version stay. `base` unchanged without one."""
     if not prep:
         return base
-    return dataclasses.replace(base, snapshot=snapshot(base.snapshot, prep), conduct=prep.get("conduct") or None,
-                               playbook_version_id=f"prep:{prep.get('id')}", client=client_block(prep))
+    goal = ((prep.get("conduct") or {}).get("goal") or "").strip()
+    conduct = {**(base.conduct or {}), "goal": goal} if active and goal else base.conduct
+    return dataclasses.replace(base, snapshot=snapshot(base.snapshot, prep, active), conduct=conduct, client=client_block(prep))
 
 
-CLIENT_HEADER = ("THIS CLIENT, FROM THE PREPARATION (what the rep loaded about this client before the call; cite it with "
+CLIENT_HEADER = ("THIS CLIENT, FROM THE PREPARATION (what is known about this client before the call; cite it with "
                  'source id "client"; never say they said it in this call; a line marked approximate is to be checked, '
                  "not stated):")
 
 
 def client_block(prep: dict) -> str:
-    """The preparation's client facts as the brain's source block; "" when it has none. Pure."""
-    rows = [f"- {_text(c.get('text'), MAX_FACT)}" + (" (approximate)" if c.get("approx") else "")
-            for c in prep.get("context") or [] if isinstance(c, dict) and _text(c.get("text"), MAX_FACT)]
-    return CLIENT_HEADER + "\n" + "\n".join(rows) if rows else ""
+    """The preparation's client facts and pending items as the brain's source block; "" when it has none. Pure."""
+    lines = [c for c in prep.get("context") or [] if isinstance(c, dict) and _text(c.get("text"), MAX_FACT)]
+    facts = [f"- {_text(c.get('text'), MAX_FACT)}" + (" (approximate)" if c.get("approx") else "")
+             for c in lines if c.get("kind") != "pending"]
+    pending = [f"- {_text(c.get('text'), MAX_FACT)}" for c in lines if c.get("kind") == "pending"]
+    if not facts and not pending:
+        return ""
+    return "\n".join([CLIENT_HEADER, *facts, *(["PENDING WITH THEM:", *pending] if pending else [])])
 
 
 def public(row: dict) -> dict:
@@ -392,5 +437,6 @@ def public(row: dict) -> dict:
         "contact": {"id": row["contact_id"], "name": row.get("contact_name")} if row.get("contact_id") else None,
         "meeting": {"id": row["calendar_event_id"], "title": row.get("event_title"), "start": row.get("event_start")}
         if row.get("calendar_event_id") else None,
+        "motion_key": row.get("motion_key"),
         "created_by": row.get("created_by"), "created_at": row.get("created_at"), "updated_at": row.get("updated_at"),
     }

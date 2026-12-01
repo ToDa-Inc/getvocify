@@ -330,3 +330,18 @@ def test_by_channel_a_proposal_without_the_calls_channel_offers_nothing(monkeypa
     monkeypatch.setattr(call_type, "ask_model", never)
     body = {"transcript_window": "Them: hola", "options": [{"key": "closing", "label": "Cierre"}]}
     assert _client(_company(), monkeypatch).post("/api/v1/copilot/call-type/propose", json=body).json() == {"type": None, "confident": False}
+
+
+def test_the_contacts_preparation_gives_the_type_to_start_with(monkeypatch):
+    from app.services.playbooks import call_preps
+
+    _by_channel(monkeypatch)
+    monkeypatch.setattr(call_type, "last_contact_type", lambda *_a, **_k: "closing")
+    monkeypatch.setattr(call_preps, "read_for_brain", lambda _s, _c, contact_id: {"motion_key": "inbound_lead"} if contact_id == "c-1" else None)
+    client = _client(_company(), monkeypatch)
+    response = client.post("/api/v1/copilot/call-type/guess", json={"interaction_kind": "call", "contact_id": "c-1"})
+    assert response.json() == {"type": "inbound_lead", "source": "prep"}
+    # A preparation on a type of the other channel says nothing about this call.
+    monkeypatch.setattr(call_preps, "read_for_brain", lambda *_a: {"motion_key": "closing"})
+    response = client.post("/api/v1/copilot/call-type/guess", json={"interaction_kind": "call", "contact_id": "c-1"})
+    assert response.json() == {"type": None, "source": None}

@@ -553,6 +553,28 @@ class HubSpotSearchService:
             limit=limit,
         )
 
+    async def recent_contacts(self, limit: int = 8) -> list[HubSpotContact]:
+        """The contacts last contacted, newest first: what a picker shows before anything is typed."""
+        try:
+            response = await self.client.post(
+                f"/crm/v3/objects/{self.CONTACTS}/search",
+                data={
+                    "filterGroups": [{"filters": [{"propertyName": "notes_last_contacted", "operator": "HAS_PROPERTY"}]}],
+                    "sorts": [{"propertyName": "notes_last_contacted", "direction": "DESCENDING"}],
+                    "properties": ["email", "firstname", "lastname", "phone", "mobilephone", "jobtitle"],
+                    "limit": limit,
+                },
+            )
+        except Exception:
+            return []
+        out: list[HubSpotContact] = []
+        for row in (response or {}).get("results") or []:
+            try:
+                out.append(HubSpotContact(**row))
+            except Exception:
+                continue
+        return out
+
     async def search_contacts_by_query(
         self,
         query: str,

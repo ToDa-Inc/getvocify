@@ -34,6 +34,8 @@ import { DashboardThemeProvider } from "./components/ThemeProvider";
 import DashboardHome from "./pages/dashboard/DashboardHome";
 import RecordPage from "./pages/dashboard/RecordPage";
 import { RepHome } from "@/features/today/components/RepHome";
+import { PrepListPage } from "@/features/preps/components/PrepListPage";
+import { PrepPage } from "@/features/preps/components/PrepPage";
 import InteractionsPage from "./pages/dashboard/InteractionsPage";
 import MemoDetail from "./pages/dashboard/MemoDetail";
 import IntegrationsPage from "./pages/dashboard/IntegrationsPage";
@@ -243,6 +245,8 @@ const App = () => (
               {/* T13: MANAGER_HOME_ENABLED moves an owner/admin's home to the team panel;
                   this is where "go to my Today" points a manager who also sells. */}
               <Route path="today" element={<RepHome />} />
+              <Route path="prep" element={<PrepListPage />} />
+              <Route path="prep/:contactId" element={<PrepPage />} />
               <Route path="ask" element={<Navigate to="/dashboard" replace state={{ ask: true }} />} />
               <Route path="reports/:id" element={<ReportPage />} />
               <Route path="team" element={<Navigate to="/dashboard/settings/team" replace />} />

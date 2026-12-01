@@ -4,6 +4,7 @@ CRM integration API endpoints
 
 import asyncio
 from datetime import datetime, timedelta
+from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
@@ -265,18 +266,22 @@ async def _present_recordings(
     items: list[dict],
     author_user_id: Optional[str] = None,
 ) -> list[dict]:
-    membership, members, authors = load_viewer_scope(supabase, user_id)
-    role = membership.role if membership else None
-    can_view_company = can_view_company_activity(role, effective_visibility(supabase, membership))
+    def scope():
+        membership, members, authors = load_viewer_scope(supabase, user_id)
+        role = membership.role if membership else None
+        can_view = can_view_company_activity(role, effective_visibility(supabase, membership))
+        return members, authors, can_view, get_crm_connection(supabase, user_id, "hubspot")
+
+    # Blocking database reads: off the event loop (Inicio loads this while the rep is searching contacts).
+    members, authors, can_view_company, conn = await run_in_threadpool(scope)
     member_ids = company_user_ids(members) or [user_id]
     owner_to_user: dict[str, str] = {}
-    conn = get_crm_connection(supabase, user_id, "hubspot")
     if conn:
         owner_to_user = invert_hubspot_owners(conn.get("metadata") or {})
         try:
             from app.services.hubspot.sync import cache_owners_for_members
 
-            client = get_hubspot_client_from_connection(user_id, supabase)
+            client = await run_in_threadpool(get_hubspot_client_from_connection, user_id, supabase)
             matched = await cache_owners_for_members(
                 client, supabase, conn["id"], members
             )
@@ -286,11 +291,14 @@ async def _present_recordings(
     annotated = [
         annotate_recording_author(row, authors, owner_to_user) for row in items
     ]
-    joined = _join_memo_state(
-        supabase,
-        user_id,
-        annotated,
-        user_ids=member_ids if can_view_company else [user_id],
+    # A blocking database read: off the event loop, so Inicio's load never holds the rest of the API.
+    joined = await run_in_threadpool(
+        lambda: _join_memo_state(
+            supabase,
+            user_id,
+            annotated,
+            user_ids=member_ids if can_view_company else [user_id],
+        )
     )
     for row in joined:
         if row.get("author_user_id"):
@@ -441,7 +449,7 @@ async def list_recent_hubspot_recordings(
     hide_desktop_recorded drops the calls the rep already recorded with the desktop app
     (they are conversations already), for the dashboard list of calls still to be read.
     """
-    client = get_hubspot_client_from_connection(user_id, supabase)
+    client = await run_in_threadpool(get_hubspot_client_from_connection, user_id, supabase)
     owner_id = None
     wanted = (author_user_id or "").strip()
     if wanted:
@@ -469,7 +477,7 @@ async def list_recent_hubspot_recordings(
     items = await list_recent_recordings(client, limit=limit, owner_id=owner_id)
     presented = await _present_recordings(user_id, supabase, items, author_user_id)
     if hide_desktop_recorded:
-        presented = _without_desktop_recorded(supabase, user_id, presented)
+        presented = await run_in_threadpool(_without_desktop_recorded, supabase, user_id, presented)
     return presented
 
 
@@ -1197,14 +1205,16 @@ async def search_hubspot_deals(
 
 @router.get("/hubspot/search/contacts", response_model=list[ContactMatch])
 async def search_hubspot_contacts(
-    q: str,
+    q: str = "",
     supabase: Client = Depends(get_supabase),
     user_id: str = Depends(get_user_id),
 ):
-    """Search HubSpot contacts by name, email, or phone. Escape hatch when matching is wrong."""
-    client = get_hubspot_client_from_connection(user_id, supabase)
+    """Search HubSpot contacts by name, email, or phone. Escape hatch when matching is wrong. With nothing typed: the
+    contacts last contacted (what a picker shows on open)."""
+    # The connection read is a blocking database call: off the event loop, so a search never holds other requests.
+    client = await run_in_threadpool(get_hubspot_client_from_connection, user_id, supabase)
     search_service = HubSpotSearchService(client)
-    hits = await search_service.search_contacts_by_query(q, limit=10)
+    hits = await (search_service.search_contacts_by_query(q, limit=10) if q.strip() else search_service.recent_contacts(limit=8))
     matches: list[ContactMatch] = []
     for contact in hits:
         props = contact.properties or {}

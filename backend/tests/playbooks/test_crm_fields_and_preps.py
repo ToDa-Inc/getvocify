@@ -116,13 +116,12 @@ def test_a_card_can_cite_the_crm_block_and_its_numbers_are_authorized():
 
 
 READ = {
-    "context": [{"text": "Res. 026-2021: reporte anual en los 90 días tras el cierre", "approx": True}],
-    "steps": [{"step_id": "su_venta", "label": "Su venta antes", "criterion": "Cuenta su venta típica.",
-               "example": "¿Cómo es hoy vuestra venta típica?"}],
-    "objections": [{"id": "uso_de_zoho", "category": "custom", "label": "Uso de Zoho", "trigger": "Usamos Zoho",
-                    "guidance": "Confirmar Zoho y apuntarlo para IT."}],
+    "context": [{"text": "Res. 026-2021: reporte anual en los 90 días tras el cierre", "approx": True, "kind": "fact"},
+                {"text": "Le debemos el informe y el precio", "approx": False, "kind": "pending"}],
     "qualification": [{"criterion_id": "quien_decide", "label": "Quién decide"}],
-    "conduct": {"goal": "Que Marc ponga fecha con quien decide", "also_good": "", "stop_when": "", "criteria": [], "core": [], "situations": []},
+    "conduct": {"goal": "Que Marc ponga fecha con quien decide"},
+    "steps": [{"step_id": "dimensionar_el_piloto", "label": "Dimensionar el piloto", "criterion": "Sabe cuántos comerciales y cuánto tiempo"}],
+    "objections": [],
 }
 
 
@@ -132,11 +131,21 @@ def fake_build(monkeypatch, result=READ, seen=None):
             seen.append({"text": text, **kwargs})
         return result
 
-    async def molde(supabase, membership, contact_id):
-        return "meeting", "CALL TYPE: Reunión\nSTEPS (…)", "Vendemos X", ""
+    async def molde(supabase, membership, contact_id, motion_key=None):
+        if seen is not None:
+            seen.append({"motion_key": motion_key})
+        key = motion_key or "meeting"
+        return key, f"CALL TYPE: {key}\nSTEPS (…)", "Vendemos X", ""
+
+    async def update(current, new, **kwargs):
+        if seen is not None:
+            seen.append({"current": current.get("id"), "new": new, **kwargs})
+        return {**result, "changed": []}
 
     monkeypatch.setattr(call_preps, "build", build)
+    monkeypatch.setattr(call_preps, "update", update)
     monkeypatch.setattr(preps_api, "_molde", molde)
+    monkeypatch.setattr(preps_api, "_routed_motion", lambda supabase, membership, contact_id: "meeting")
 
 
 def test_a_prep_is_built_from_the_material_and_the_call_type_and_applies_to_its_contact(monkeypatch):
@@ -148,17 +157,20 @@ def test_a_prep_is_built_from_the_material_and_the_call_type_and_applies_to_its_
     assert created["name"] == "Demo con Andrómeda"
     assert created["contact"] == {"id": "895929380028", "name": "Marc Xapelli"}
     assert created["context"] == READ["context"]
-    assert seen[0]["molde"].startswith("CALL TYPE: Reunión") and seen[0]["offer"] == "Vendemos X"
+    built = [x for x in seen if "molde" in x]
+    assert built[0]["molde"].startswith("CALL TYPE: meeting") and built[0]["offer"] == "Vendemos X"
+    assert created["motion_key"] == "meeting"
     assert client.get("/api/v1/preps").json()["preps"][0]["id"] == created["id"]
     assert client.get("/api/v1/preps/for-contact/895929380028").json()["prep"]["id"] == created["id"]
-    assert client.get("/api/v1/preps/for-contact/other").json() == {"prep": None}
+    assert client.get("/api/v1/preps/for-contact/other").json() == {"prep": None, "motion_key": "meeting"}
     archived = client.patch(f"/api/v1/preps/{created['id']}", json={"archived": True}).json()["prep"]
     assert archived["id"] == created["id"]
-    assert client.get("/api/v1/preps/for-contact/895929380028").json() == {"prep": None}
+    assert client.get("/api/v1/preps/for-contact/895929380028").json()["prep"] is None
 
 
 def test_a_material_with_nothing_to_follow_is_refused(monkeypatch):
-    fake_build(monkeypatch, result={"context": [], "steps": [], "objections": [], "qualification": [], "conduct": None})
+    # A preparation always has its milestones: without steps there is nothing to run the call on.
+    fake_build(monkeypatch, result={"context": [{"text": "x", "kind": "fact"}], "steps": [], "objections": [], "qualification": [], "conduct": None})
     assert make_client().post("/api/v1/preps", json={"payload": "hola"}).status_code == 422
 
 
@@ -173,18 +185,23 @@ def test_a_model_out_of_reach_is_a_502_and_nothing_is_stored(monkeypatch):
     assert client.preps.rows == []
 
 
-def test_a_built_fact_with_a_number_the_material_lacks_is_dropped():
-    raw = {"context": [{"fact": "Reporte anual a los 90 días", "approx": False}, {"text": "Multas de 5000 dólares"}, "Trimestral"],
-           "steps": [{"label": "Marco", "example": "¿Qué os piden?"}, {"label": "Marco"}, {"label": ""}],
-           "objections": [{"label": "Excel", "category": "nope", "guidance": "Pregunta cuánto tiempo"}, {"label": "x"}],
-           "qualification": [{"label": "Formato"}]}
+def test_a_preparation_is_goal_facts_pending_and_unknowns_never_a_script():
+    raw = {"goal": "Cerrar el piloto", "context": [{"fact": "Reporte anual a los 90 días", "approx": False}, {"text": "Multas de 5000 dólares"}, "Trimestral"],
+           "pending": ["Enviarle el informe"], "unknowns": ["Quién decide", {"label": "Presupuesto"}, "Quién decide"],
+           "steps": [{"label": "Marco", "example": "¿Qué os piden?"}],
+           "objections": [{"label": "Excel", "guidance": "Pregunta cuánto tiempo"}]}
     built = call_preps.normalize_built(raw, "La norma fija un reporte anual en los 90 días tras el cierre.")
-    assert [c["text"] for c in built["context"]] == ["Reporte anual a los 90 días", "Trimestral"]
-    assert [(s["step_id"], s["example"]) for s in built["steps"]] == [("marco", "¿Qué os piden?")]
-    assert [(o["id"], o["category"]) for o in built["objections"]] == [("excel", "custom")]
-    assert built["qualification"] == [{"criterion_id": "formato", "label": "Formato", "good": ""}]
-    assert built["conduct"] is None and built["name"] == ""
+    # A fact with a number the material lacks is dropped: the brain cites these as true.
+    assert [(c["text"], c["kind"]) for c in built["context"]] == [
+        ("Reporte anual a los 90 días", "fact"), ("Trimestral", "fact"), ("Enviarle el informe", "pending")]
+    assert built["qualification"] == [{"criterion_id": "quien_decide", "label": "Quién decide"},
+                                      {"criterion_id": "presupuesto", "label": "Presupuesto"}]
+    assert built["conduct"] == {"goal": "Cerrar el piloto"}
+    # Steps are milestones (a label and when it is done): no line to read survives, and no objection answers.
+    assert built["steps"] == [{"step_id": "marco", "label": "Marco", "criterion": ""}] and built["objections"] == []
     assert call_preps.normalize_built({"name": "INDOTEL, calidad y estadística"}, "")["name"] == "INDOTEL, calidad y estadística"
+    # A stored preparation read back keeps its pending lines as pending.
+    assert [c["kind"] for c in call_preps.normalize_built(READ, "Res. 026-2021, 90 días")["context"]] == ["fact", "pending"]
 
 
 def test_the_clients_facts_reach_the_brain_and_a_card_may_cite_them():
@@ -195,17 +212,18 @@ def test_the_clients_facts_reach_the_brain_and_a_card_may_cite_them():
     assert "90" in live_card.authorized_text(sources, {"source": "client", "source_quote": ""})
     assert "90" in live_brain.allowed_numbers(type("R", (), {"turns": []})(), ctx)
     assert live_brain.allowed_sources(None, has_knowledge=False, has_offer=False, has_history=False, has_client=True)["client"] == "Preparation"
-    assert "¿Cómo es hoy vuestra venta típica?" in sources  # the step's question is the brain's example
+    assert "PENDING WITH THEM:\n- Le debemos el informe y el precio" in sources
     assert call_preps.client_block({"context": []}) == ""
 
 
-def test_the_molde_is_the_call_types_steps_objections_and_conduct():
+def test_the_molde_is_the_call_types_steps_goal_and_what_to_find_out_never_its_answers():
     snapshot = {"name": "Reunión con regulador", "steps": [{"step_id": "marco", "label": "Marco", "criterion": "Pregunta su marco"}],
-                "qualification": [], "entries": [{"label": "Excel", "guidance": "Cuánto tiempo"}, {"label": "sin guía"}]}
-    text = call_preps.molde_text(snapshot, {"goal": "Saber qué necesita cada área"})
-    assert "CALL TYPE: Reunión con regulador" in text and "marco · Marco" in text
-    assert "- Excel: Cuánto tiempo" in text and "sin guía" not in text
-    assert "Saber qué necesita cada área" in text
+                "qualification": [{"criterion_id": "presupuesto", "label": "Presupuesto"}],
+                "entries": [{"label": "Excel", "guidance": "Cuánto tiempo"}]}
+    text = call_preps.molde_text(snapshot, {"goal": "Saber qué necesita cada área", "criteria": ["x"]})
+    assert "CALL TYPE: Reunión con regulador" in text and "Presupuesto" in text and "GOAL: Saber qué necesita cada área" in text
+    # The milestones start from the type's steps; its objection answers stay out (the call already has them).
+    assert "Marco" in text and "Excel" not in text
     assert call_preps.molde_text(None, None) == ""
 
 
@@ -220,19 +238,25 @@ def test_a_meeting_prep_applies_only_around_its_meeting_and_wins_over_the_contac
     assert call_preps.pick([{**contact, "archived_at": "2026-11-30"}], now) is None
 
 
-def test_the_prep_replaces_the_playbook_and_keeps_the_companys_answers():
+def test_the_preparation_runs_the_call_only_when_chosen_and_never_drops_the_companys_answers():
     base = live_brain.BrainContext(
         snapshot={"version_id": "v1", "steps": [{"step_id": "demo", "label": "Demo"}],
                   "entries": [{"entry_id": "objection:price", "category": "price", "guidance": "69 € por comercial al mes."}],
                   "qualification": [{"criterion_id": "presupuesto", "label": "Presupuesto"}]},
-        knowledge=None, product_context="", history=None, today="", conduct={"goal": "Demo"})
-    ctx = call_preps.brain_context(base, {"id": "p1", **READ})
-    assert [s["step_id"] for s in ctx.snapshot["steps"]] == ["su_venta"]
-    assert [q["criterion_id"] for q in ctx.snapshot["qualification"]] == ["quien_decide"]
-    assert [e["entry_id"] for e in ctx.snapshot["entries"]] == ["prep:uso_de_zoho", "objection:price"]
-    assert ctx.conduct["goal"] == "Que Marc ponga fecha con quien decide"
-    assert ctx.playbook_version_id == "prep:p1"
-    assert call_preps.brain_context(base, None) is base
+        knowledge=None, product_context="", history=None, today="", conduct={"goal": "Demo", "criteria": ["c"]},
+        playbook_version_id="v1")
+    # Not chosen (the rep runs the call on a type): the type's steps and goal; the client's facts and unknowns still help.
+    plain = call_preps.brain_context(base, {"id": "p1", **READ})
+    assert plain.snapshot["steps"] == base.snapshot["steps"] and plain.conduct == base.conduct
+    assert [q["criterion_id"] for q in plain.snapshot["qualification"]] == ["presupuesto", "quien_decide"]
+    assert "THIS CLIENT" in plain.client
+    # Chosen in the island's selector: its milestones are the steps and its goal is the call's.
+    on = call_preps.brain_context(base, {"id": "p1", **READ}, active=True)
+    assert [st["step_id"] for st in on.snapshot["steps"]] == ["dimensionar_el_piloto"]
+    assert on.conduct == {"goal": "Que Marc ponga fecha con quien decide", "criteria": ["c"]}
+    # Either way the company's answers and the version stay.
+    assert on.snapshot["entries"] == base.snapshot["entries"] and on.playbook_version_id == "v1"
+    assert call_preps.brain_context(base, None, active=True) is base
 
 
 def test_creating_a_prep_reaches_the_next_reading_at_once(monkeypatch):
@@ -244,30 +268,50 @@ def test_creating_a_prep_reaches_the_next_reading_at_once(monkeypatch):
     assert asyncio.run(live_context.cached(("prep", "co-1", "c-1"), lambda: "read again")).value == "read again"
 
 
-def test_the_turn_check_matches_the_preparations_objections_first(monkeypatch):
+def test_a_preparation_adds_no_objections_the_turn_check_reads_the_types(monkeypatch):
     from app.api import copilot
     from app.services.copilot import playbook_objections
 
     monkeypatch.setattr(playbook_objections, "company_of", lambda user: "co-1")
     monkeypatch.setattr(call_preps, "read_for_brain", lambda sb, co, contact: {"id": "p1", **READ} if contact == "c-1" else None)
     type_own = {"objection:price": {"label": "Precio", "trigger": "", "answer": "69 €"}}
-    merged = asyncio.run(copilot._with_prep_objections(object(), "u-1", "c-1", type_own))
-    assert list(merged) == ["prep:uso_de_zoho", "objection:price"]
-    assert asyncio.run(copilot._with_prep_objections(object(), "u-1", "other", type_own)) == type_own
+    assert list(asyncio.run(copilot._with_prep_objections(object(), "u-1", "c-1", type_own))) == ["objection:price"]
     assert asyncio.run(copilot._with_prep_objections(object(), "u-1", None, None)) is None
 
 
-def test_more_material_rebuilds_the_preparation_and_replaces_it(monkeypatch):
+def test_more_material_is_applied_to_the_preparation_and_replaces_it(monkeypatch):
     seen = []
     fake_build(monkeypatch, seen=seen)
     client = make_client()
     first = client.post("/api/v1/preps", json={"payload": "Norma 016-15", "name": "Norma INDOTEL.pdf", "contact": {"id": "c-1", "name": "Ramón"}}).json()["prep"]
     assert first["name"] == "Norma INDOTEL"
     second = client.post("/api/v1/preps", json={"payload": "Notas de la llamada", "adds_to": first["id"]}).json()["prep"]
-    assert seen[-1]["text"] == "Norma 016-15\n\nNotas de la llamada"
+    # Applied on top of the preparation as it is (the rep's edits kept), with everything loaded for the numbers check.
+    applied = [x for x in seen if "new" in x][-1]
+    assert applied["current"] == first["id"] and applied["new"] == "Notas de la llamada"
+    assert applied["material"] == "Norma 016-15\n\nNotas de la llamada"
+    assert second["text"] == "Norma 016-15\n\nNotas de la llamada"
     assert second["contact"] == {"id": "c-1", "name": "Ramón"} and second["name"] == "Norma INDOTEL"
     assert [p["id"] for p in client.get("/api/v1/preps").json()["preps"]] == [second["id"]]
     assert client.post("/api/v1/preps", json={"payload": "x", "adds_to": "nope"}).status_code == 404
+
+
+def test_the_rep_picks_the_call_type_and_another_type_rebuilds_the_same_material(monkeypatch):
+    seen = []
+    fake_build(monkeypatch, seen=seen)
+    client = make_client()
+    first = client.post("/api/v1/preps", json={"payload": "Norma 016-15", "contact": {"id": "c-1", "name": "Ramón"},
+                                                "motion_key": "regulador"}).json()["prep"]
+    assert first["motion_key"] == "regulador" and seen[0] == {"motion_key": "regulador"}
+    # More material keeps the type it follows.
+    second = client.post("/api/v1/preps", json={"payload": "Notas", "adds_to": first["id"]}).json()["prep"]
+    assert second["motion_key"] == "regulador"
+    # Another type with no new material: the same material on that type.
+    third = client.post("/api/v1/preps", json={"adds_to": second["id"], "motion_key": "demo"}).json()["prep"]
+    assert third["motion_key"] == "demo" and [x for x in seen if "text" in x][-1]["text"] == "Norma 016-15\n\nNotas"
+    assert client.get("/api/v1/preps/for-contact/c-1").json() == {"prep": third, "motion_key": "demo"}
+    # A new preparation needs material.
+    assert client.post("/api/v1/preps", json={"contact": {"id": "c-2"}}).json()["detail"] == {"code": "no_material"}
 
 
 def test_an_unreadable_pdf_is_refused_before_any_model_call(monkeypatch):
@@ -276,3 +320,14 @@ def test_an_unreadable_pdf_is_refused_before_any_model_call(monkeypatch):
     response = make_client().post("/api/v1/preps", json={"kind": "pdf", "payload": "bm90IGEgcGRm"})
     assert response.status_code == 422 and response.json()["detail"]["code"] == "pdf_has_no_text"
     assert seen == []
+
+
+def test_an_update_reports_the_goal_facts_and_unknowns_it_added():
+    before = {"conduct": {"goal": "Demo"}, "context": [{"text": "Usan HubSpot", "kind": "fact"}],
+              "qualification": [{"criterion_id": "presupuesto", "label": "Presupuesto"}]}
+    after = {"conduct": {"goal": "Cerrar piloto"},
+             "context": [{"text": "Usan HubSpot", "kind": "fact"}, {"text": "Decide Jorge, el CEO", "kind": "fact"}],
+             "steps": [{"step_id": "piloto", "label": "Dimensionar el piloto", "criterion": "x"}],
+             "qualification": [{"criterion_id": "presupuesto", "label": "Presupuesto"}, {"criterion_id": "fecha", "label": "Fecha"}]}
+    assert call_preps.changed_ids(before, after) == ["goal", "fact:Decide Jorge, el CEO", "piloto", "fecha"]
+    assert call_preps.changed_ids(before, before) == []

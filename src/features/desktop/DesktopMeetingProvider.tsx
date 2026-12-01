@@ -98,6 +98,7 @@ import { playbooksApi } from "@/features/playbooks/api";
 import { useLanguage } from "@/lib/i18n";
 import { motionLabel } from "@/lib/motion-label";
 import { INTERNAL_KEY, retagOptions, typeOptions, type TypeOption } from "@/lib/interactions";
+import { prepsApi } from "@/features/preps/api";
 import { LIVE_CHANNELS, byChannel, channelTypeOptions, type LiveChannel } from "@/lib/type-channels";
 import {
   NO_CALL_TYPE,
@@ -110,6 +111,8 @@ import {
   withPick,
   withProposal,
   type CallTypeState,
+  PREP_KEY,
+  memoTypeKey,
 } from "@/lib/live-call-type";
 import { buildApproveExtraction, proposedFieldKey, type ProposedUpdate } from "@/lib/extraction-omit";
 import { afterCallPoll, afterCallResolution, isNoConversation, type CallSummary } from "@/lib/after-call";
@@ -196,8 +199,11 @@ export type DesktopMeeting = {
   savedOnDevice: boolean;
   /** The CRM contact of the call being recorded, when the island knew it. */
   contact: MeetingDraft["contact"] | null;
-  /** The call's type: Vocify's proposal (`proposed`) or the rep's pick. Live help uses its playbook. */
+  /** The call's type: Vocify's proposal (`proposed`) or the rep's pick. Live help uses its playbook. `PREP_KEY`: the call
+   * runs on the contact's preparation (`prep`). */
   callType: { key: string | null; proposed: boolean };
+  /** The preparation of the call's contact, offered first in the island's type menu: its id, name and own type. */
+  prep: { id: string; name: string; motionKey: string | null } | null;
   /** How live help should treat the call, from the platform that caught it. */
   callMode: "softphone" | "meeting";
   /** This recording's id (its draft's), the same for everything live help logs about the call; null before one starts. */
@@ -326,6 +332,8 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
   const [notes, setNotesState] = useState("");
   const notesRef = useRef("");
   const [contact, setContact] = useState<MeetingDraft["contact"] | null>(null);
+  const [prep, setPrep] = useState<{ id: string; name: string; motionKey: string | null } | null>(null);
+  const prepRef = useRef<{ id: string; name: string; motionKey: string | null } | null>(null);
   /** The recording is saved on a deal or company from the page (its draft's `record`): with no contact either, the island warns. */
   const [onRecord, setOnRecord] = useState(false);
   /** While recording: the rep's search for who the call is with (the island's picker), and the draft whose contact the rep
@@ -542,7 +550,10 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
     setCallTypeState(next);
     const shown = callTypeShown(next);
     if (draftRef.current) {
-      const forMemo = typeForMemo(next);
+      const chosen = typeForMemo(next);
+      // On the preparation, the memo carries the preparation's own type (a real one the call reading and coaching know).
+      const memoKey = chosen ? memoTypeKey(chosen.key, prepRef.current?.motionKey ?? null) : null;
+      const forMemo = chosen && memoKey ? { ...chosen, key: memoKey } : null;
       if (forMemo) {
         draftRef.current.type = forMemo.key;
         draftRef.current.typeSource = forMemo.source;
@@ -576,7 +587,14 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
         : null;
     if (typeOptionsRef.current.length || channel) {
       getDesktopBridge()?.shell.setState({
-        liveType: { selected: shown.key, proposed: shown.proposed, options: typeOptionsRef.current, ...(channel && { channel }) },
+        liveType: {
+          selected: shown.key,
+          proposed: shown.proposed,
+          options: typeOptionsRef.current,
+          ...(channel && { channel }),
+          // The contact's preparation, first in the island's menu with its mark.
+          ...(prepRef.current && { prep: { key: PREP_KEY, label: prepRef.current.name } }),
+        },
       });
     }
     setTypeMenu(typeOptionsRef.current.length || channel ? { options: typeOptionsRef.current, channel: channel as CallTypeMenu["channel"] } : null);
@@ -589,7 +607,9 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
     const offered = byChannel(all.payload)
       ? channelTypeOptions(all.options, all.payload, callKind(draftRef.current ?? {}))
       : retagOptions(all.options);
-    return offered.map(({ key, label }) => ({ key, label }));
+    // The contact's preparation first: the call runs on it unless the rep picks a type.
+    const own = prepRef.current ? [{ key: PREP_KEY, label: prepRef.current.name }] : [];
+    return [...own, ...offered.map(({ key, label }) => ({ key, label }))];
   }, []);
 
   /** Vocify's free guess for the call as it is now (channel and contact). */
@@ -602,6 +622,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => null);
     if (phaseRef.current !== "live" || draftRef.current !== draft || !guess?.type) return;
+    if (callTypeRef.current.vocify === PREP_KEY) return;
     if (!typeOptionsRef.current.some((option) => option.key === guess.type)) return;
     applyCallType(withProposal(callTypeRef.current, guess.type));
   }, [applyCallType]);
@@ -2495,6 +2516,8 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
     // Only Interna offered (a channel with no types): nothing to propose, and no proposal spent.
     if (phase !== "live" || !typeOptionsRef.current.some((option) => option.key !== "internal")) return;
     const state = proposalRef.current;
+    // Running on the preparation is not a guess to correct: only the rep changes it.
+    if (callTypeRef.current.vocify === PREP_KEY) return;
     const picked = Boolean(callTypeRef.current.rep);
     if (state.busy || !proposalDue({ words: settledWords, attempts: state.attempts, picked, lastConfident: state.lastConfident, total: state.total })) return;
     const lines = proposalLines(meetingDisplayTurns(transcriptRef.current), languageRef.current);
@@ -2520,6 +2543,37 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
         state.busy = false;
       });
   }, [phase, settledWords, applyCallType, callType]);
+
+  // The contact's preparation: offered first in the island's type menu and, unless the rep picked a type, the one the call
+  // runs on. Read again when the contact changes (a pick in the island, the page read late).
+  const contactId = contact?.hubspotId ?? null;
+  useEffect(() => {
+    if (phase !== "live") return;
+    let gone = false;
+    const settle = (next: { id: string; name: string; motionKey: string | null } | null) => {
+      if (gone) return;
+      prepRef.current = next;
+      setPrep(next);
+      typeOptionsRef.current = optionsForCall();
+      const now = callTypeRef.current;
+      if (next && !now.rep) applyCallType(withProposal(now, PREP_KEY));
+      else if (!next && (now.vocify === PREP_KEY || now.rep === PREP_KEY)) {
+        applyCallType({ vocify: null, rep: now.rep === PREP_KEY ? null : now.rep });
+        void guessCallType();
+      } else applyCallType(now);
+    };
+    if (!contactId) {
+      settle(null);
+      return;
+    }
+    void prepsApi
+      .forContact(contactId)
+      .then(({ prep: found }) => settle(found ? { id: found.id, name: found.name || found.contact?.name || "", motionKey: found.motion_key } : null))
+      .catch(() => settle(null));
+    return () => {
+      gone = true;
+    };
+  }, [phase, contactId, optionsForCall, applyCallType, guessCallType]);
 
   const shownCallType = useMemo(() => callTypeShown(callType), [callType]);
   // Separate entry points, so a click handler's event is never taken for a call session.
@@ -2574,6 +2628,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
       pending,
       savedOnDevice,
       contact,
+      prep,
       callType: shownCallType,
       callMode,
       callId,
@@ -2590,7 +2645,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
       stop,
       retryPending,
     }),
-    [available, phase, elapsed, paused, pause, resume, levels, speaking, audioIssue, error, warning, turns, voices, people, changeVoices, notes, setNotes, pending, savedOnDevice, contact, shownCallType, callMode, callId, typeMenu, pickCallTypeIn, pickChannel, startMeeting, startHere, startCall, followCall, expectPhoneCall, offerOnScreen, notePage, stop, retryPending],
+    [available, phase, elapsed, paused, pause, resume, levels, speaking, audioIssue, error, warning, turns, voices, people, changeVoices, notes, setNotes, pending, savedOnDevice, contact, prep, shownCallType, callMode, callId, typeMenu, pickCallTypeIn, pickChannel, startMeeting, startHere, startCall, followCall, expectPhoneCall, offerOnScreen, notePage, stop, retryPending],
   );
 
   return <DesktopMeetingContext.Provider value={value}>{children}</DesktopMeetingContext.Provider>;
