@@ -22,6 +22,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import logging
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional, Protocol
 
@@ -74,16 +75,24 @@ rep runs the conversation their own way. You give them context and intent. You g
 - OFFER: what the company sells.
 - MATERIAL: what is known about this client (earlier conversations, CRM, what the rep loaded: notes, documents).
 
-Never invent: a fact about the client comes only from MATERIAL. Return JSON with:
+Never invent: a fact about the client comes only from MATERIAL. TODAY is given, and MATERIAL wrote «mañana» or «la
+semana que viene» on the day of each conversation shown in its brackets. A date is written only for something concrete
+still ahead of TODAY, and then as a date («el 27 de noviembre»); what already happened carries no date, and a call or
+meeting set for TODAY is this conversation, never pending. Left out of every field: what is vague about the future
+(«más adelante», «ya veremos») and logistics (an email address or a corrected one, audio or line problems,
+rescheduling, confirming the time). Only what matters for the sale. Return JSON with:
 0. name: who this is for, at most 5 words («Carlos, Chekin»).
 1. goal: what a good outcome of THIS conversation is, one line, at most 20 words, from MATERIAL and the MOLDE's goal.
-2. context: the facts about this client that matter for this sale, each at most 30 words, numbers, names and dates
-   exactly as MATERIAL writes them; "approx": true when MATERIAL says it is approximate or to be checked. At most 10.
+2. context: the facts about this client that matter for this sale, each at most 30 words, numbers and names exactly
+   as MATERIAL writes them; "approx": true when MATERIAL says it is approximate or to be checked; "logistics": true for
+   scheduling, contact details or how a call went (a meeting set, an email, audio problems). At most 10.
 3. steps: REQUIRED, 3 to 6: the milestones of THIS conversation with this client, in a sensible order, from the MOLDE's
    way of running this kind of conversation made specific to what is known (who decides, what is pending, the goal).
    Each {step_id (snake_case), label (at most 6 words: what gets done, «Dimensionar el piloto»), criterion (when it is
    done, at most 20 words)}. A milestone, never a line to say or a question to read: the rep reaches it their own way.
-4. pending: what is open with them (promised, owed, agreed to do, a date set), each at most 20 words. At most 5. [] if none.
+4. pending: what is still open with them as of TODAY (promised, owed, agreed to do), each {text (at most 20 words),
+   date ("YYYY-MM-DD" when it has a day, the day MATERIAL's words point to, else "")}. A call or meeting they agreed to
+   is pending, never a fact; "logistics" as in context. At most 5. [] if none.
 5. unknowns: what matters for this sale and is NOT known yet (who else decides, budget, timing, current tool...), the
    MOLDE's "what to find out" minus what MATERIAL already answers. Each a label of at most 5 words, never a question,
    never how to ask it. At most 6.
@@ -125,17 +134,20 @@ MAX_UNKNOWNS = 6
 MAX_PREP_STEPS = 6
 
 
-def normalize_built(raw: Any, material: str) -> dict:
+def normalize_built(raw: Any, material: str, day: str = "") -> dict:
     """The model's preparation, kept to its shape and limits, in the stored columns: `context` holds the facts and the
     pending items ({text, approx, kind: "fact" | "pending"}), `qualification` what is not known yet ({criterion_id,
     label}), `conduct` the goal. No steps and no objections. A fact with a number the material does not have is dropped:
-    the brain cites these facts as true. Pure."""
+    the brain cites these facts as true. A pending item dated `day` (YYYY-MM-DD, today) or before is dropped: it already
+    happened, or it is this conversation. Pure."""
     raw = raw if isinstance(raw, dict) else {}
     known = _numbers_in(material)
 
     def lines(items: Any, kind: str, limit: int) -> list[dict]:
         out = []
         for item in items or []:
+            if isinstance(item, dict) and item.get("logistics") is True:
+                continue
             text = _text(item.get("text") or item.get("fact") if isinstance(item, dict) else item, MAX_FACT)
             if text and _numbers_in(text) <= known:
                 out.append({"text": text, "approx": bool(isinstance(item, dict) and item.get("approx")), "kind": kind})
@@ -144,7 +156,8 @@ def normalize_built(raw: Any, material: str) -> dict:
     # A stored preparation read back (`kind` on each line) or the model's answer (separate lists).
     stored = [c for c in raw.get("context") or [] if isinstance(c, dict) and c.get("kind") == "pending"]
     facts = lines([c for c in raw.get("context") or [] if not (isinstance(c, dict) and c.get("kind") == "pending")], "fact", MAX_FACTS)
-    pending = lines([*stored, *(raw.get("pending") or [])], "pending", MAX_PENDING)
+    ahead = [p for p in raw.get("pending") or [] if not (day and isinstance(p, dict) and _iso_day(p.get("date")) and _iso_day(p.get("date")) <= day)]
+    pending = lines([*stored, *ahead], "pending", MAX_PENDING)
     unknowns, seen = [], set()
     for i, item in enumerate([*(raw.get("unknowns") or []), *(raw.get("qualification") or [])]):
         label = _text(item.get("label") if isinstance(item, dict) else item, 60)
@@ -166,17 +179,23 @@ def normalize_built(raw: Any, material: str) -> dict:
             "conduct": {"goal": goal} if goal else None, "steps": steps[:MAX_PREP_STEPS], "objections": []}
 
 
-async def build(material: str, *, molde: str, offer: str, knowledge: str, llm: Any = None) -> dict:
+def _iso_day(value: Any) -> str:
+    """A "YYYY-MM-DD" day out of `value` (a model's date or a TODAY line), "" when it has none."""
+    found = re.search(r"\d{4}-\d{2}-\d{2}", str(value or ""))
+    return found.group(0) if found else ""
+
+
+async def build(material: str, *, molde: str, offer: str, knowledge: str, today: str = "", llm: Any = None) -> dict:
     """{name, context, qualification, conduct} for one sale (goal, facts and pending, what is not known yet; no steps or
     objections): the call type (`molde`) read against what is known (`material`). Raises when the model cannot be
     reached (the caller answers 502)."""
     from app.services.llm import LLMClient
 
     # The company's knowledge stays out: a preparation is about this client, and it made the call ~11k tokens (42 s).
-    user = f"MOLDE:\n{molde or '(none)'}\n\nOFFER:\n{offer[:1500] or '(none)'}\n\nMATERIAL:\n{material}"
+    user = f"{today or 'TODAY: (unknown)'}\n\nMOLDE:\n{molde or '(none)'}\n\nOFFER:\n{offer[:1500] or '(none)'}\n\nMATERIAL:\n{material}"
     raw = await (llm or LLMClient()).chat_json(
         [{"role": "system", "content": BUILD_SYSTEM}, {"role": "user", "content": user}], temperature=0.0, reasoning_effort="none")
-    return normalize_built(raw, material)
+    return normalize_built(raw, material, _iso_day(today))
 
 
 UPDATE_SYSTEM = """You update the PREPARATION a sales rep takes into the next conversation (call or meeting) with ONE client:
@@ -186,18 +205,22 @@ instruction: add, change or remove something),
 and the MOLDE (the call type's goal and what to find out).
 
 Return the WHOLE preparation, same JSON shape and limits as CURRENT, changed ONLY where NEW implies it:
-- New facts go into context (each at most 30 words, numbers, names and dates exactly as NEW writes them); something open
+- New facts go into context (each at most 30 words, numbers and names exactly as NEW writes them); something open
   with them (owed, promised, a date) into pending; an unknown that NEW answers leaves unknowns; the goal changes only
   when NEW changes what this conversation is for.
 - A step (milestone) is added, changed or removed only when NEW asks for it or makes one pointless; there are always 3
   to 6, each {step_id, label (at most 6 words), criterion (when it is done)}, never a line to say or a question to read.
 - An instruction is applied literally.
+- TODAY is given: a date only for something concrete still ahead, written as a date, never «mañana»; something now
+  past, or the conversation set for TODAY, leaves pending and carries no date; nothing vague about the future; no
+  logistics. pending is a list of {text, date ("YYYY-MM-DD" when it has a day, else "")}.
 - Everything else stays EXACTLY as in CURRENT, word for word. Never invent a fact.
 Never add answers to objections or lines to read: the rep runs the conversation their own way.
 Write in the language CURRENT is written in. JSON only."""
 
 
-async def update(current: dict, new: str, *, material: str, molde: str, offer: str, knowledge: str, llm: Any = None) -> dict:
+async def update(current: dict, new: str, *, material: str, molde: str, offer: str, knowledge: str, today: str = "",
+                 llm: Any = None) -> dict:
     """The preparation with what the rep just added or asked (`new`) applied, the rest as it was (their edits kept), plus
     `changed` (the step and objection ids it touched). `material`: everything loaded so far, for the numbers check."""
     from app.services.llm import LLMClient
@@ -208,12 +231,13 @@ async def update(current: dict, new: str, *, material: str, molde: str, offer: s
             "context": [{"text": c.get("text"), "approx": c.get("approx")} for c in lines if c.get("kind") != "pending"],
             "pending": [c.get("text") for c in lines if c.get("kind") == "pending"],
             "unknowns": [q.get("label") for q in current.get("qualification") or [] if isinstance(q, dict)]}
-    user = f"CURRENT:\n{json.dumps(keep, ensure_ascii=False)}\n\nNEW:\n{new}\n\nMOLDE:\n{molde or '(none)'}"
+    user = (f"{today or 'TODAY: (unknown)'}\n\nCURRENT:\n{json.dumps(keep, ensure_ascii=False)}\n\nNEW:\n{new}\n\n"
+            f"MOLDE:\n{molde or '(none)'}")
     raw = await (llm or LLMClient()).chat_json(
         [{"role": "system", "content": UPDATE_SYSTEM}, {"role": "user", "content": user}], temperature=0.0, reasoning_effort="none")
     # Facts already in the preparation keep their numbers: the check reads them as material too.
     known = " ".join(str(c.get("text") or "") for c in current.get("context") or [] if isinstance(c, dict))
-    out = normalize_built(raw, f"{material}\n{new}\n{known}")
+    out = normalize_built(raw, f"{material}\n{new}\n{known}", _iso_day(today))
     out["changed"] = changed_ids(current, out)
     return out
 
@@ -412,9 +436,10 @@ def brain_context(base: Any, prep: Optional[dict], active: bool = False) -> Any:
     return dataclasses.replace(base, snapshot=snapshot(base.snapshot, prep, active), conduct=conduct, client=client_block(prep))
 
 
-CLIENT_HEADER = ("THIS CLIENT, FROM THE PREPARATION (what is known about this client before the call; cite it with "
-                 'source id "client"; never say they said it in this call; a line marked approximate is to be checked, '
-                 "not stated):")
+CLIENT_HEADER = ("THIS CLIENT, FROM THE PREPARATION (what is known about this client before the call. When what they say "
+                 "now touches one of these lines (a pain they already named, their tool, who decides, something pending), "
+                 "build the read and the line on that link instead of a generic question, and cite it with source id "
+                 '"client"; never say they said it in this call; a line marked approximate is to be checked, not stated):')
 
 
 def client_block(prep: dict) -> str:
@@ -423,9 +448,11 @@ def client_block(prep: dict) -> str:
     facts = [f"- {_text(c.get('text'), MAX_FACT)}" + (" (approximate)" if c.get("approx") else "")
              for c in lines if c.get("kind") != "pending"]
     pending = [f"- {_text(c.get('text'), MAX_FACT)}" for c in lines if c.get("kind") == "pending"]
+    unknown = [_text(q.get("label"), 60) for q in prep.get("qualification") or [] if isinstance(q, dict) and q.get("label")]
     if not facts and not pending:
         return ""
-    return "\n".join([CLIENT_HEADER, *facts, *(["PENDING WITH THEM:", *pending] if pending else [])])
+    return "\n".join([CLIENT_HEADER, *facts, *(["PENDING WITH THEM:", *pending] if pending else []),
+                      *([f"NOT KNOWN YET (worth finding out when the conversation opens it): {', '.join(unknown)}"] if unknown else [])])
 
 
 def public(row: dict) -> dict:

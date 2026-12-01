@@ -331,3 +331,12 @@ def test_an_update_reports_the_goal_facts_and_unknowns_it_added():
              "qualification": [{"criterion_id": "presupuesto", "label": "Presupuesto"}, {"criterion_id": "fecha", "label": "Fecha"}]}
     assert call_preps.changed_ids(before, after) == ["goal", "fact:Decide Jorge, el CEO", "piloto", "fecha"]
     assert call_preps.changed_ids(before, before) == []
+
+
+def test_a_preparation_leaves_out_what_already_happened_and_logistics():
+    raw = {"context": [{"text": "Equipo de 6 SDR"}, {"text": "Correo: carlos@embat.io", "logistics": True}],
+           "pending": [{"text": "Demo de 15 minutos", "date": "2026-11-27"}, {"text": "Envío de la propuesta", "date": "2026-11-20"},
+                       {"text": "Piloto con su equipo", "date": "2026-12-03"}, {"text": "Revisar el contrato", "date": ""}]}
+    built = call_preps.normalize_built(raw, "Equipo de 6 SDR", "2026-11-27")
+    assert [(c["kind"], c["text"]) for c in built["context"]] == [
+        ("fact", "Equipo de 6 SDR"), ("pending", "Piloto con su equipo"), ("pending", "Revisar el contrato")]

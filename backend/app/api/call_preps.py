@@ -21,8 +21,10 @@ from supabase import Client
 from app.deps import get_membership, get_supabase
 from app.services.company import Membership
 from app.services.copilot import live_context
+from app.services.copilot.prompts import today_line
 from app.services.playbooks import call_preps
 from app.services.playbooks import conduct as conduct_mod
+from app.services.rep_timezone import rep_timezone
 
 # A PDF of about 15 MB in base64.
 MAX_PAYLOAD = 20_000_000
@@ -245,11 +247,13 @@ async def create_prep(
     # More said about a preparation that exists, on the same type: applied to it, the rep's edits kept. Taking something
     # out or another type: built again from what is loaded.
     updating = bool(previous and added and motion == (previous or {}).get("motion_key"))
+    today = today_line(await run_in_threadpool(rep_timezone, membership.user_id))
     try:
         if updating:
-            built = await call_preps.update(previous, added, material=text, molde=molde, offer=offer, knowledge=knowledge)
+            built = await call_preps.update(previous, added, material=text, molde=molde, offer=offer, knowledge=knowledge,
+                                            today=today)
         else:
-            built = await call_preps.build(text, molde=molde, offer=offer, knowledge=knowledge)
+            built = await call_preps.build(text, molde=molde, offer=offer, knowledge=knowledge, today=today)
     except Exception as exc:
         logger.warning("preparation: building failed", extra={"company_id": membership.company_id}, exc_info=True)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail={"code": "build_failed"}) from exc
