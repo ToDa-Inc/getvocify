@@ -1,5 +1,3 @@
-from datetime import datetime, timedelta, timezone
-
 import pytest
 
 from app.services import demo_profile
@@ -48,12 +46,13 @@ def test_overrides_replace_the_playbook_offer_and_custom_objections():
 
 class _Query:
     def __init__(self, rows):
-        self.rows, self.calls = rows, 0
+        self.rows, self.calls, self.filters = rows, 0, []
 
     def select(self, *_):
         return self
 
-    def eq(self, *_):
+    def eq(self, column, value):
+        self.filters.append((column, value))
         return self
 
     def limit(self, *_):
@@ -72,39 +71,65 @@ class _Supabase:
         return self.query
 
 
-def _row(expires_in_h=1):
+def _row(active=True, company="c1"):
     profile = demo_profile.profile_from(company="Acme", offer="Embotelladoras", knowledge={}, objections=OBJECTIONS[:1])
-    return {
-        "company_id": "c1",
-        "profile": profile,
-        "expires_at": (datetime.now(timezone.utc) + timedelta(hours=expires_in_h)).isoformat(),
-    }
+    return {"company_id": company, "profile": profile, "active": active}
 
 
-def test_active_needs_the_company_flag_and_an_unexpired_row(monkeypatch):
+def test_a_call_answers_as_the_buyer_only_when_it_is_picked_switched_on_and_of_the_same_company(monkeypatch):
     monkeypatch.setattr(demo_profile, "is_enabled", lambda _sb, cid, flag: (cid, flag) == ("c1", "DEMO_BUYER_ENABLED"))
-    assert demo_profile.active(_Supabase([_row()]), "u1").product_context == "Acme: Embotelladoras"
+    sb = _Supabase([_row()])
+    assert demo_profile.for_call(sb, "c1", "b1").product_context == "Acme: Embotelladoras"
+    assert ("id", "b1") in sb.query.filters
+
+    assert demo_profile.for_call(_Supabase([_row()]), "c1", None) is None  # nothing picked: the company's own help
 
     demo_profile._cache.clear()
-    assert demo_profile.active(_Supabase([_row(expires_in_h=-1)]), "u1") is None
+    assert demo_profile.for_call(_Supabase([_row(active=False)]), "c1", "b1") is None
+
+    demo_profile._cache.clear()
+    assert demo_profile.for_call(_Supabase([_row(company="c2")]), "c1", "b1") is None
 
     demo_profile._cache.clear()
     monkeypatch.setattr(demo_profile, "is_enabled", lambda *_: False)
-    assert demo_profile.active(_Supabase([_row()]), "u1") is None
+    assert demo_profile.for_call(_Supabase([_row()]), "c1", "b1") is None
 
 
-def test_active_keeps_the_answer_for_a_few_seconds_even_when_there_is_none(monkeypatch):
+def test_the_answer_is_kept_for_a_few_seconds_even_when_there_is_none(monkeypatch):
     monkeypatch.setattr(demo_profile, "is_enabled", lambda *_: True)
     sb = _Supabase([])
-    assert demo_profile.active(sb, "u1") is None
-    assert demo_profile.active(sb, "u1") is None
+    assert demo_profile.for_call(sb, "c1", "b1") is None
+    assert demo_profile.for_call(sb, "c1", "b1") is None
     assert sb.query.calls == 1
 
 
-def test_a_failed_read_is_no_profile_and_is_not_kept(monkeypatch):
+def test_switching_a_buyer_off_forgets_it_at_once(monkeypatch):
+    monkeypatch.setattr(demo_profile, "is_enabled", lambda *_: True)
+    assert demo_profile.for_call(_Supabase([_row()]), "c1", "b1") is not None
+
+    class Updated(_Supabase):
+        def __init__(self):
+            super().__init__([{"id": "b1", "active": False}])
+
+        def table(self, _name):
+            q = self.query
+            q.update = lambda *_a, **_k: q
+            return q
+
+    demo_profile.set_active(Updated(), "c1", "b1", False)
+    assert demo_profile.for_call(_Supabase([_row(active=False)]), "c1", "b1") is None
+
+
+def test_a_failed_read_is_no_buyer_and_is_not_kept():
     class Broken:
         def table(self, _):
             raise RuntimeError("table missing")
 
-    assert demo_profile.active(Broken(), "u1") is None
-    assert "u1" not in demo_profile._cache
+    assert demo_profile.for_call(Broken(), "c1", "b1") is None
+    assert "b1" not in demo_profile._cache
+
+
+def test_the_listing_never_returns_the_profile():
+    shown = demo_profile.public({"id": "b1", "name": "Implemental", "prospect": "Ramón · INDOTEL", "active": True,
+                                 "profile": {"offer": "x"}, "scenario": {"persona": {}}, "created_at": "t"})
+    assert "profile" not in shown and shown["active"] is True and shown["name"] == "Implemental"

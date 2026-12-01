@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from app.deps import get_supabase, require_company_role
+from app.deps import get_membership, get_supabase, require_company_role
 from app.services import demo_buyer, demo_profile
 from app.services.company import Membership
 from app.services.feature_flags import is_enabled
@@ -71,35 +71,130 @@ def _upstream_failure(exc: demo_buyer.DemoBuyerError) -> HTTPException:
     return HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
 
 
+def _unavailable(exc: demo_profile.DemoProfileError) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "not_activated", "message": str(exc)})
+
+
+def _without_audio(scenario: dict) -> dict:
+    """The scenario as stored: the lines without their audio (megabytes; the page keeps the audio it just made)."""
+    def clip(c: dict) -> dict:
+        return {k: v for k, v in c.items() if k != "audio_b64"}
+
+    return {**{k: v for k, v in scenario.items() if k not in ("opening", "objections")},
+            "opening": clip(scenario["opening"]), "objections": [clip(o) for o in scenario["objections"]]}
+
+
 @router.post("/scenario")
 async def create_scenario(
     body: ScenarioRequest,
     membership: Membership = Depends(require_demo_buyer),
     supabase=Depends(get_supabase),
 ):
+    """A new demo buyer, switched on: the scenario to play (with its audio) and `buyer` (what the list shows). The
+    rep then picks it for a call in the island; until then no call answers as it."""
     try:
         scenario = await demo_buyer.build_scenario(body.model_dump())
     except demo_buyer.DemoBuyerError as exc:
         raise _upstream_failure(exc) from exc
     profile = scenario.pop("profile")
-    # Live help answers as the company being demoed from now on; if this fails the page says so.
+    persona = scenario["persona"]
     try:
-        await run_in_threadpool(
-            lambda: demo_profile.save(supabase, user_id=membership.user_id, company_id=membership.company_id, profile=profile)
+        row = await run_in_threadpool(
+            lambda: demo_profile.create(
+                supabase, company_id=membership.company_id, user_id=membership.user_id,
+                name=body.seller_company or profile.get("company") or body.offer[:60],
+                prospect=f"{persona['name']} · {persona['company']}", profile=profile, scenario=_without_audio(scenario),
+            )
         )
-        scenario["profile_saved"] = True
     except demo_profile.DemoProfileError as exc:
-        scenario["profile_saved"] = False
-        scenario["profile_error"] = str(exc)
-    return scenario
+        raise _unavailable(exc) from exc
+    return {**scenario, "buyer": demo_profile.public(row)}
 
 
-@router.post("/profile/clear")
-async def clear_profile(
+class BuyerPatch(BaseModel):
+    active: Optional[bool] = None
+    # What the buyer knows about their own work, told only when asked (the live voice's brief): one line each.
+    brief: Optional[list[Annotated[str, Field(max_length=400)]]] = Field(default=None, max_length=12)
+
+
+@router.get("/buyers")
+async def list_buyers(
+    active: bool = False,
+    membership: Membership = Depends(get_membership),
+    supabase=Depends(get_supabase),
+):
+    """The company's demo buyers, newest first; `active=true`: only the switched-on ones (the island's call menu, for
+    any member). Empty for a company without DEMO_BUYER_ENABLED."""
+    if not await run_in_threadpool(is_enabled, supabase, membership.company_id, DEMO_FLAG):
+        return {"buyers": []}
+    if not active and membership.role not in ("owner", "admin"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+    try:
+        rows = await run_in_threadpool(demo_profile.list_for, supabase, membership.company_id, only_active=active)
+    except demo_profile.DemoProfileError as exc:
+        raise _unavailable(exc) from exc
+    return {"buyers": [demo_profile.public(r) for r in rows]}
+
+
+@router.patch("/buyers/{buyer_id}")
+async def patch_buyer(
+    buyer_id: str,
+    body: BuyerPatch,
     membership: Membership = Depends(require_demo_buyer),
     supabase=Depends(get_supabase),
 ):
-    await run_in_threadpool(demo_profile.clear, supabase, membership.user_id)
+    """Switches a buyer on (offered in the island's call menu) or off (never offered; a call that picked it goes back
+    to the company's own live help within seconds), or edits what it knows (`brief`)."""
+    patch: dict = {}
+    if body.active is not None:
+        patch["active"] = body.active
+    try:
+        if body.brief is not None:
+            current = await run_in_threadpool(demo_profile.get, supabase, membership.company_id, buyer_id)
+            if not current:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
+            patch["scenario"] = {**(current.get("scenario") or {}), "brief": [b.strip() for b in body.brief if b.strip()]}
+        row = await run_in_threadpool(demo_profile.update, supabase, membership.company_id, buyer_id, patch) if patch else \
+            await run_in_threadpool(demo_profile.get, supabase, membership.company_id, buyer_id)
+    except demo_profile.DemoProfileError as exc:
+        raise _unavailable(exc) from exc
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
+    return {"buyer": demo_profile.public(row)}
+
+
+@router.post("/buyers/{buyer_id}/live")
+async def live_voice(
+    buyer_id: str,
+    membership: Membership = Depends(require_demo_buyer),
+    supabase=Depends(get_supabase),
+):
+    """A short-lived token for this buyer's live voice (Gemini Live): the page connects with it and the buyer listens
+    and answers out loud, with the prompt locked into the token."""
+    try:
+        row = await run_in_threadpool(demo_profile.get, supabase, membership.company_id, buyer_id)
+    except demo_profile.DemoProfileError as exc:
+        raise _unavailable(exc) from exc
+    if not row or not row.get("scenario"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
+    try:
+        return await run_in_threadpool(demo_buyer.live_token, row["scenario"], row.get("name") or "")
+    except demo_buyer.DemoBuyerError as exc:
+        raise _upstream_failure(exc) from exc
+
+
+@router.delete("/buyers/{buyer_id}")
+async def delete_buyer(
+    buyer_id: str,
+    membership: Membership = Depends(require_demo_buyer),
+    supabase=Depends(get_supabase),
+):
+    try:
+        gone = await run_in_threadpool(demo_profile.delete, supabase, membership.company_id, buyer_id)
+    except demo_profile.DemoProfileError as exc:
+        raise _unavailable(exc) from exc
+    if not gone:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
     return {"ok": True}
 
 

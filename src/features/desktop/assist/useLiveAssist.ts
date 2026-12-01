@@ -98,6 +98,8 @@ export function useProspectPause(levels: MeetingLevels | null | undefined) {
  */
 export type LiveAssistCall = {
   contactId?: string | null;
+  /** The demo buyer the rep picked for this call in the island (none: the company's own help). */
+  demoBuyerId?: string | null;
   /** From the platform that caught the call. */
   callMode?: "softphone" | "meeting";
   /** The recording's id: every event live help logs carries it, so it can be tied to its call. */
@@ -153,6 +155,7 @@ export function useLiveAssist(turns: RowList<MeetingDisplayTurn>, enabled: boole
         ...(call.callMode && { callMode: call.callMode }),
         ...(call.callId && { callId: call.callId }),
         ...(call.typeKey && { typeKey: call.typeKey }),
+        ...(call.demoBuyerId && { demoBuyerId: call.demoBuyerId }),
       }
     : null;
   const key = context?.key ?? "";

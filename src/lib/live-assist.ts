@@ -15,6 +15,8 @@ export type AssistContext = {
   callId?: string;
   /** The call's type: help uses that playbook. */
   typeKey?: string;
+  /** The demo buyer the rep picked for this call in the island: help answers as that company. */
+  demoBuyerId?: string;
   /** The objection already on screen (from the turn check): the answer is written for it. */
   objectionType?: string;
   /** The playbook's own objection the turn check matched (objectionType "custom"): its answer is followed. */

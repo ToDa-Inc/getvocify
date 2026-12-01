@@ -221,3 +221,28 @@ async def test_a_redirect_to_a_private_address_is_refused(monkeypatch):
     with pytest.raises(demo_buyer.DemoBuyerError, match="pública"):
         await demo_buyer.analyze_url("https://acme.example/")
     assert not private.called
+
+
+def test_the_live_voice_tells_what_it_knows_only_when_asked_and_never_sells():
+    from app.services.demo_buyer import live_instruction
+
+    text = live_instruction(
+        {
+            "persona": {"name": "Ramón Castillo", "role": "Responsable de calidad", "company": "INDOTEL", "background": "Equipo de 8."},
+            "language": "es",
+            "brief": ["Formato: hojas de cálculo por correo", "Periodicidad: trimestral"],
+            "objections": [{"label": "Cambio de norma", "line": "La norma va a cambiar."}],
+        },
+        "Implemental Systems",
+    )
+    assert "Ramón Castillo" in text and "Implemental Systems" in text
+    assert "Formato: hojas de cálculo por correo" in text and "ONLY when they ask" in text
+    assert "Cambio de norma: La norma va a cambiar." in text
+    assert "never help them sell" in text
+
+
+def test_no_brief_and_no_concerns_leaves_those_parts_out():
+    from app.services.demo_buyer import live_instruction
+
+    text = live_instruction({"persona": {"name": "Ana", "role": "CFO", "company": "Acme", "background": ""}}, "")
+    assert "What you know" not in text and "Concerns" not in text

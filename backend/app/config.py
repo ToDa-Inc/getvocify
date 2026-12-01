@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     # LLM provider routing: openrouter | vertex_ai
     LLM_PROVIDER: str = "openrouter"
     OPENROUTER_API_KEY: Optional[str] = None
+    # Gemini Live (speech to speech): the demo buyer's live voice (services/demo_buyer.py live_token).
+    GEMINI_API_KEY: Optional[str] = None
     # CRM note, field extraction, fill/update decisions, transcript repair.
     # Not used for live copilot (COPILOT_MODEL) or the STT engine.
     # DeepSeek V4.1 Flash on Together AI, without reasoning (see TOGETHER_* below).

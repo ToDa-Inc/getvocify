@@ -162,6 +162,8 @@ export type ChannelTypes = {
   general: TypeChoice[];
 };
 
+type DemoBuyerOption = { id: string; name: string; prospect: string | null };
+
 export type CallTypeMenu = {
   options: { key: string; label: string }[];
   channel: ({ selected: "call" | "meeting"; fixed: boolean; options: { key: "call" | "meeting"; label: string }[] } & Partial<ChannelTypes>) | null;
@@ -211,6 +213,9 @@ export type DesktopMeeting = {
   /** What the island's type menu offers for the call being recorded (the channel's types; the channel when types go by
    * channel); null when there is nothing to choose. */
   typeMenu: CallTypeMenu | null;
+  /** The demo buyer picked for this call in the island (Ajustes > Comprador demo, switched on): live help answers as
+   * that company. Null: the company's own help, always the case unless the rep picks one. */
+  demoBuyerId: string | null;
   /** The rep's pick of type for this call (null: Vocify decides), the same as a pick in the island. */
   /** `channel`: the type was picked under the other channel's heading, so the call switches to it with the type. */
   pickCallType: (key: string | null, channel?: "call" | "meeting") => void;
@@ -379,6 +384,12 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
   /** The call's type while recording: Vocify proposes, the rep's pick is final. */
   const [callType, setCallTypeState] = useState<CallTypeState>(NO_CALL_TYPE);
   const [typeMenu, setTypeMenu] = useState<CallTypeMenu | null>(null);
+  const [demoBuyerId, setDemoBuyerId] = useState<string | null>(null);
+  const demoBuyerIdRef = useRef<string | null>(null);
+  const demoBuyersRef = useRef<DemoBuyerOption[]>([]);
+  // The company's own name heads the menu's "whose help" section (the first option: no demo buyer).
+  const ownCompanyRef = useRef("");
+  ownCompanyRef.current = user?.company?.name || "Vocify";
   const callTypeRef = useRef<CallTypeState>(NO_CALL_TYPE);
   /** The company's types the island offers, once loaded. */
   const typeOptionsRef = useRef<{ key: string; label: string }[]>([]);
@@ -547,6 +558,17 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
   /** The call's type changed: the memo, the island's chip and live help follow it. */
   const applyCallType = useCallback((next: CallTypeState) => {
     callTypeRef.current = next;
+    const buyers = demoBuyersRef.current;
+    // Switched-on demo buyers: the same menu offers "whose help" for this call, the company's own first.
+    const profiles = buyers.length
+      ? {
+          selected: demoBuyerIdRef.current,
+          options: [
+            { key: null, label: ownCompanyRef.current },
+            ...buyers.map((buyer) => ({ key: buyer.id, label: buyer.name, ...(buyer.prospect && { detail: buyer.prospect }) })),
+          ],
+        }
+      : null;
     setCallTypeState(next);
     const shown = callTypeShown(next);
     if (draftRef.current) {
@@ -585,7 +607,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
             }),
           }
         : null;
-    if (typeOptionsRef.current.length || channel) {
+    if (typeOptionsRef.current.length || channel || profiles) {
       getDesktopBridge()?.shell.setState({
         liveType: {
           selected: shown.key,
@@ -594,6 +616,8 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
           ...(channel && { channel }),
           // The contact's preparation, first in the island's menu with its mark.
           ...(prepRef.current && { prep: { key: PREP_KEY, label: prepRef.current.name } }),
+          // Switched-on demo buyers: whose live help the call gets.
+          ...(profiles && { profiles }),
         },
       });
     }
@@ -1833,6 +1857,10 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
       typeOptionsRef.current = [];
       proposalRef.current = { attempts: 0, total: 0, lastConfident: false, busy: false };
       allTypesRef.current = null;
+      // Each recording starts with the company's own help: a demo buyer is picked again for each call.
+      demoBuyersRef.current = [];
+      demoBuyerIdRef.current = null;
+      setDemoBuyerId(null);
       applyCallType(NO_CALL_TYPE);
       setCallMode(assistCallMode(callKind(draftRef.current ?? {})));
       setCallId(draftRef.current.id);
@@ -2081,6 +2109,15 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
           typeOptionsRef.current = optionsForCall();
           applyCallType(callTypeRef.current);
           await guessCallType();
+        })
+        .catch(() => {});
+      // The company's switched-on demo buyers, offered in the same menu (none for most companies: no section).
+      void api
+        .get<{ buyers: DemoBuyerOption[] }>("/demo/buyers?active=true")
+        .then(({ buyers }) => {
+          if (phaseRef.current !== "live" || !buyers?.length) return;
+          demoBuyersRef.current = buyers.map(({ id, name, prospect }) => ({ id, name, prospect: prospect ?? null }));
+          applyCallType(callTypeRef.current);
         })
         .catch(() => {});
     } catch (e) {
@@ -2346,6 +2383,23 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
     if (!bridge?.shell.onCallType) return;
     return bridge.shell.onCallType(({ key, channel }) => pickCallTypeIn(key, channel));
   }, [pickCallTypeIn]);
+
+  /** The demo buyer picked in the island for this call (null: the company's own help). Only one that is offered. */
+  const pickDemoBuyer = useCallback(
+    (key: string | null) => {
+      const next = key && demoBuyersRef.current.some((buyer) => buyer.id === key) ? key : null;
+      if (next === demoBuyerIdRef.current) return;
+      demoBuyerIdRef.current = next;
+      setDemoBuyerId(next);
+      applyCallType(callTypeRef.current);
+    },
+    [applyCallType],
+  );
+  useEffect(() => {
+    const bridge = getDesktopBridge();
+    if (!bridge?.shell.onCallProfile) return;
+    return bridge.shell.onCallProfile(({ key }) => pickDemoBuyer(key));
+  }, [pickDemoBuyer]);
 
   // Where the call happens; a recording that already started without it picks it up.
   useEffect(() => {
@@ -2633,6 +2687,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
       callMode,
       callId,
       typeMenu,
+      demoBuyerId,
       pickCallType: pickCallTypeIn,
       pickChannel,
       start: startMeeting,
@@ -2645,7 +2700,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
       stop,
       retryPending,
     }),
-    [available, phase, elapsed, paused, pause, resume, levels, speaking, audioIssue, error, warning, turns, voices, people, changeVoices, notes, setNotes, pending, savedOnDevice, contact, prep, shownCallType, callMode, callId, typeMenu, pickCallTypeIn, pickChannel, startMeeting, startHere, startCall, followCall, expectPhoneCall, offerOnScreen, notePage, stop, retryPending],
+    [available, phase, elapsed, paused, pause, resume, levels, speaking, audioIssue, error, warning, turns, voices, people, changeVoices, notes, setNotes, pending, savedOnDevice, contact, prep, shownCallType, callMode, callId, typeMenu, demoBuyerId, pickCallTypeIn, pickChannel, startMeeting, startHere, startCall, followCall, expectPhoneCall, offerOnScreen, notePage, stop, retryPending],
   );
 
   return <DesktopMeetingContext.Provider value={value}>{children}</DesktopMeetingContext.Provider>;

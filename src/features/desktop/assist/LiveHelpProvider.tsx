@@ -54,6 +54,7 @@ export function LiveHelpProvider({ children }: { children: ReactNode }) {
 
   const assist = useLiveAssist(meeting.turns, running && !brainOn, {
     contactId: meeting.contact?.hubspotId,
+    demoBuyerId: meeting.demoBuyerId,
     callMode: meeting.callMode,
     callId: meeting.callId,
     typeKey,
@@ -66,6 +67,7 @@ export function LiveHelpProvider({ children }: { children: ReactNode }) {
       callId: meeting.callId,
       contactId: meeting.contact?.hubspotId,
       contactName: meeting.contact?.name,
+      demoBuyerId: meeting.demoBuyerId,
       callMode: meeting.callMode,
       typeKey,
       typeLabel: typeName,

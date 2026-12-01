@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, Mic, Square, Volume2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Mic, Phone, PhoneOff, Plus, Square, Trash2, Volume2 } from "lucide-react";
+import { LiveBuyer, type LiveLine, type LiveState } from "./live";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,9 +25,10 @@ import {
   type DemoTurn,
 } from "@/lib/demo-session";
 import { useLanguage } from "@/lib/i18n";
-import { demoBuyerApi, type DemoClip, type DemoKnowledge, type DemoLanguage, type DemoScenario } from "./api";
+import { demoBuyerApi, type DemoBuyer, type DemoClip, type DemoKnowledge, type DemoLanguage, type DemoScenario } from "./api";
 
 const SCENARIO_KEY = "vocify_demo_scenario";
+const BUYERS_KEY = ["demo-buyers"] as const;
 const OFFER_KEY = "vocify_demo_offer";
 
 type MicState = "idle" | "waiting" | "listening" | "blocked" | "missing" | "offline";
@@ -104,6 +107,49 @@ function UrlFill({
   );
 }
 
+/** The company's demo buyers: each one offered in the island's call menu while its switch is on. */
+function BuyerList({
+  buyers,
+  copy,
+  onOpen,
+  onToggle,
+  onDelete,
+  onNew,
+}: {
+  buyers: DemoBuyer[];
+  copy: Record<string, string>;
+  onOpen: (buyer: DemoBuyer) => void;
+  onToggle: (buyer: DemoBuyer, active: boolean) => void;
+  onDelete: (buyer: DemoBuyer) => void;
+  onNew: () => void;
+}) {
+  return (
+    <SettingsSection
+      label={copy.demoBuyers}
+      action={
+        <Button variant="ghost" size="sm" onClick={onNew}>
+          <Plus className="h-3.5 w-3.5" strokeWidth={1.5} /> {copy.demoBuyerNew}
+        </Button>
+      }
+    >
+      <ul className="divide-y divide-border/60">
+        {buyers.map((buyer) => (
+          <li key={buyer.id} className="flex items-center gap-3 px-4 py-3">
+            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onOpen(buyer)} disabled={!buyer.scenario}>
+              <span className="block truncate text-sm font-medium text-foreground">{buyer.name}</span>
+              {buyer.prospect ? <span className="block truncate text-xs text-muted-foreground">{buyer.prospect}</span> : null}
+            </button>
+            <Switch checked={buyer.active} onCheckedChange={(active) => onToggle(buyer, active)} aria-label={`${copy.demoBuyerOffer}: ${buyer.name}`} />
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" aria-label={`${copy.demoBuyerDelete}: ${buyer.name}`} onClick={() => onDelete(buyer)}>
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </SettingsSection>
+  );
+}
+
 /**
  * The AI buyer for sales demos (owner/admin, behind DEMO_BUYER_ENABLED). It plays objections out loud so the island
  * hears them as the other side of the call. The desktop app's own audio never reaches the island, so the page runs in
@@ -126,6 +172,24 @@ export default function DemoBuyerSection() {
   const [heard, setHeard] = useState("");
   const [played, setPlayed] = useState<Set<string>>(new Set());
   const [log, setLog] = useState<DemoTurn[]>([]);
+  const queryClient = useQueryClient();
+  const buyersQuery = useQuery({ queryKey: BUYERS_KEY, queryFn: demoBuyerApi.buyers, retry: false });
+  const buyers = buyersQuery.data?.buyers ?? [];
+  // The form shows for a new buyer, and when there is none yet.
+  const [creating, setCreating] = useState(false);
+  // The saved buyer on screen (opened from the list, or just made): its live voice and its brief.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const live = useRef<LiveBuyer | null>(null);
+  const [liveState, setLiveState] = useState<LiveState>("idle");
+  const [liveLines, setLiveLines] = useState<LiveLine[]>([]);
+  const [briefDraft, setBriefDraft] = useState<string | null>(null);
+  const onLiveLine = useCallback((line: LiveLine) => {
+    setLiveLines((lines) => {
+      const last = lines[lines.length - 1];
+      if (last && !last.final && last.role === line.role) return [...lines.slice(0, -1), line];
+      return [...lines, line];
+    });
+  }, []);
 
   const session = useRef<DemoSession>(createDemoSession());
   const ctx = useRef<AudioContext | null>(null);
@@ -192,7 +256,7 @@ export default function DemoBuyerSection() {
     async (next: DemoScenario) => {
       buffers.current.clear();
       session.current = createDemoSession();
-      await Promise.all([next.opening, ...next.objections].map((c) => decode(c.id, c.audio_b64)));
+      await Promise.all([next.opening, ...next.objections].filter((c) => c.audio_b64).map((c) => decode(c.id, c.audio_b64 as string)));
       setLog([]);
       setPlayed(new Set());
       setScenario(next);
@@ -289,7 +353,9 @@ export default function DemoBuyerSection() {
         /* too large to keep: prepared again next time */
       }
       await loadScenario(next);
-      if (next.profile_saved === false) toast.error(next.profile_error || copy.demoProfileMissing);
+      setOpenId(next.buyer?.id ?? null);
+      setCreating(false);
+      void queryClient.invalidateQueries({ queryKey: BUYERS_KEY });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -299,7 +365,12 @@ export default function DemoBuyerSection() {
 
   const reset = () => {
     mute();
-    void demoBuyerApi.clearProfile().catch(() => undefined);
+    live.current?.stop();
+    live.current = null;
+    setLiveState("idle");
+    setLiveLines([]);
+    setBriefDraft(null);
+    setOpenId(null);
     try {
       localStorage.removeItem(SCENARIO_KEY);
     } catch {
@@ -364,6 +435,8 @@ export default function DemoBuyerSection() {
     };
   }, [scenario, free, Recognition, onSellerText]);
 
+  useEffect(() => () => live.current?.stop(), []);
+
   useEffect(() => () => {
     stopAudio();
     void ctx.current?.close();
@@ -383,7 +456,39 @@ export default function DemoBuyerSection() {
   }
 
   if (!scenario) {
+    const list = (
+      <BuyerList
+        buyers={buyers}
+        copy={copy as unknown as Record<string, string>}
+        onOpen={(buyer) => {
+          if (!buyer.scenario) return;
+          setOpenId(buyer.id);
+          void loadScenario(buyer.scenario);
+        }}
+        onToggle={async (buyer, active) => {
+          try {
+            await demoBuyerApi.setActive(buyer.id, active);
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : String(err));
+          }
+          void queryClient.invalidateQueries({ queryKey: BUYERS_KEY });
+        }}
+        onDelete={async (buyer) => {
+          try {
+            await demoBuyerApi.remove(buyer.id);
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : String(err));
+          }
+          void queryClient.invalidateQueries({ queryKey: BUYERS_KEY });
+        }}
+        onNew={() => setCreating(true)}
+      />
+    );
+    if (buyersQuery.isPending) return null;
+    if (buyers.length && !creating) return list;
     return (
+      <div className="flex flex-col gap-6">
+      {buyers.length ? list : null}
       <SettingsSection label={copy.demoPrepareLabel}>
         <form onSubmit={prepare} className="flex flex-col gap-3 p-4">
           <UrlFill
@@ -428,23 +533,125 @@ export default function DemoBuyerSection() {
           </div>
         </form>
       </SettingsSection>
+      </div>
     );
   }
 
   const clips = [scenario.opening, ...scenario.objections];
+  const buyerId = openId ?? scenario.buyer?.id ?? null;
+  const brief = scenario.brief ?? [];
+  const calling = liveState === "connecting" || liveState === "ready" || liveState === "listening" || liveState === "speaking";
+  const topics = [...brief.map((line) => line.split(":")[0].trim()).filter(Boolean), ...scenario.objections.map((o) => o.label)];
+  const saveBrief = async () => {
+    if (!buyerId || briefDraft === null) return;
+    const lines = briefDraft.split("\n").map((line) => line.trim()).filter(Boolean);
+    try {
+      await demoBuyerApi.setBrief(buyerId, lines);
+      const next = { ...scenario, brief: lines };
+      setScenario(next);
+      setBriefDraft(null);
+      void queryClient.invalidateQueries({ queryKey: BUYERS_KEY });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    }
+  };
   return (
     <div className="flex flex-col gap-6">
       <SettingsSection
         label={`${scenario.persona.name} · ${scenario.persona.role}, ${scenario.persona.company}`}
         action={
-          <Button variant="link" size="sm" onClick={reset}>
-            {copy.demoNew}
+          <Button variant="ghost" size="sm" onClick={reset}>
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} /> {copy.demoBack}
           </Button>
         }
       >
         <p className="p-4 text-sm text-muted-foreground">{scenario.persona.background}</p>
-        {scenario.profile_saved ? <p className="border-t border-dashed border-border/60 p-3 text-xs text-muted-foreground">{copy.demoProfileActive}</p> : null}
       </SettingsSection>
+
+      {buyerId ? (
+        <SettingsSection label={copy.demoLive}>
+          <div className="flex items-center gap-4 border-b border-dashed border-border/60 p-4">
+            {calling ? (
+              <Button size="lg" variant="destructive" className="h-14 w-14 shrink-0 rounded-full p-0" aria-label={copy.demoLiveHangUp} onClick={() => live.current?.stop()}>
+                <PhoneOff className="h-6 w-6" strokeWidth={1.5} />
+              </Button>
+            ) : (
+              <Button
+                size="lg"
+                className="h-14 w-14 shrink-0 rounded-full p-0"
+                aria-label={copy.demoLiveCall}
+                onClick={() => {
+                  mute();
+                  setLiveLines([]);
+                  live.current = new LiveBuyer(buyerId, { onState: setLiveState, onLine: onLiveLine, onError: (m) => toast.error(m) });
+                  void live.current.start();
+                }}
+              >
+                <Phone className="h-6 w-6" strokeWidth={1.5} />
+              </Button>
+            )}
+            <span className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+              <span
+                className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                  liveState === "speaking" ? "animate-pulse bg-success" : liveState === "listening" || liveState === "ready" ? "bg-success" : liveState === "error" ? "bg-destructive" : "bg-muted-foreground/40"
+                }`}
+              />
+              {liveState === "connecting"
+                ? copy.demoLiveConnecting
+                : liveState === "speaking"
+                  ? copy.demoLiveSpeaking.replace("{name}", scenario.persona.name.split(" ")[0])
+                  : liveState === "ready" || liveState === "listening"
+                    ? copy.demoLiveListening
+                    : liveState === "ended"
+                      ? copy.demoLiveEnded
+                      : null}
+            </span>
+          </div>
+          {calling && topics.length ? (
+            <div className="flex flex-wrap gap-1.5 border-b border-dashed border-border/60 px-4 py-3">
+              {topics.map((topic) => (
+                <button
+                  key={topic}
+                  type="button"
+                  onClick={() => live.current?.nudge(`in your next turn, bring up in your own words: ${topic}`)}
+                  className="rounded-full border border-border/60 px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                >
+                  {topic}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {liveLines.length ? (
+            <div className="flex max-h-72 flex-col gap-1.5 overflow-y-auto p-4 text-sm">
+              {liveLines.map((line, i) => (
+                <p key={i} className={line.role === "buyer" ? "text-foreground" : "text-muted-foreground"}>
+                  <span className="font-medium">{line.role === "buyer" ? scenario.persona.name.split(" ")[0] : copy.demoYou}:</span> {line.text}
+                </p>
+              ))}
+            </div>
+          ) : null}
+        </SettingsSection>
+      ) : null}
+
+      {buyerId ? (
+        <SettingsSection
+          label={copy.demoBrief}
+          action={
+            briefDraft !== null ? (
+              <Button variant="ghost" size="sm" onClick={() => void saveBrief()}>
+                {copy.demoBriefSave}
+              </Button>
+            ) : null
+          }
+        >
+          <Textarea
+            className="min-h-[120px] rounded-none border-0 p-4 text-sm shadow-none focus-visible:ring-0"
+            value={briefDraft ?? brief.join("\n")}
+            onChange={(e) => setBriefDraft(e.target.value)}
+            aria-label={copy.demoBrief}
+          />
+        </SettingsSection>
+      ) : null}
 
       <SettingsSection
         label={copy.demoObjections}
@@ -460,7 +667,8 @@ export default function DemoBuyerSection() {
               key={clip.id}
               type="button"
               onClick={() => playClip(clip)}
-              className={`rounded-xl border border-border/60 px-3 py-2 text-left transition-colors hover:bg-muted/60 ${played.has(clip.id) ? "opacity-60" : ""}`}
+              disabled={!clip.audio_b64}
+              className={`rounded-xl border border-border/60 px-3 py-2 text-left transition-colors hover:bg-muted/60 disabled:cursor-default disabled:hover:bg-transparent ${played.has(clip.id) ? "opacity-60" : ""}`}
             >
               <span className="flex items-center gap-1.5 text-sm font-medium">
                 <Volume2 className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.5} /> {clip.id === "opening" ? copy.demoOpening : clip.label}

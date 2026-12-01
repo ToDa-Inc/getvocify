@@ -71,6 +71,8 @@ class SuggestRequest(BaseModel):
     entry_id: Optional[str] = Field(default=None, max_length=200)
     # The filler line the rep is already saying for it: the answer is the next sentence.
     filler: Optional[str] = Field(default=None, max_length=200)
+    # The demo buyer the rep picked for this call in the island (services/demo_profile.py): help answers as it.
+    demo_buyer_id: Optional[str] = Field(default=None, max_length=64)
     # The lines live help already showed in this call, oldest first: the new one must differ.
     previous_answers: list[Annotated[str, Field(max_length=400)]] = Field(default_factory=list, max_length=8)
 
@@ -82,6 +84,8 @@ class TurnRequest(BaseModel):
     call_id: Optional[str] = Field(default=None, max_length=128)
     # The call's contact: the objections of a preparation for them are matched first.
     contact_id: Optional[str] = Field(default=None, max_length=128)
+    # The demo buyer picked for this call: its objections are matched instead of the type's.
+    demo_buyer_id: Optional[str] = Field(default=None, max_length=64)
     # What the client saw as the check started (which rule fired it, how long their audio was quiet, how long since
     # the words changed): only logged, after the known keys are checked. Never used to decide anything.
     timing: Optional[dict] = Field(default=None)
@@ -255,7 +259,7 @@ async def suggest_objection_handling(
 
     company_knowledge = live.knowledge
     # A sales demo: help answers as the company being demoed, never from the rep's own playbook or offer.
-    demo = await run_in_threadpool(demo_profile.active, supabase, membership.user_id)
+    demo = await run_in_threadpool(demo_profile.for_call, supabase, membership.company_id, body.demo_buyer_id)
     if demo:
         product_context, company_knowledge = demo.product_context, demo.knowledge or None
         grounding = SuggestGrounding(
@@ -372,6 +376,19 @@ async def _with_prep_objections(
     return {**own, **(custom or {})} or None
 
 
+def _demo_for_turn(supabase: Client, user_id: str, buyer_id: str):
+    """The picked demo buyer for the turn check, which knows only the user: their company as last seen, else read."""
+    from app.services.company import CompanyService
+
+    company = playbook_objections.company_of(user_id)
+    if not company:
+        try:
+            company = CompanyService(supabase).require_membership(user_id).company_id
+        except Exception:
+            return None
+    return demo_profile.for_call(supabase, company, buyer_id)
+
+
 @router.post("/turn")
 async def check_turn(
     body: TurnRequest,
@@ -385,7 +402,7 @@ async def check_turn(
     motion = (body.sales_motion_key or "").strip()
     if motion == INTERNAL_KEY:
         return {"finished": True, "objection": "none"}
-    demo = await run_in_threadpool(demo_profile.active, supabase, user_id)
+    demo = await run_in_threadpool(_demo_for_turn, supabase, user_id, body.demo_buyer_id) if body.demo_buyer_id else None
     if demo:
         custom = demo.custom
     else:
@@ -471,9 +488,10 @@ async def _brain_context(supabase: Client, membership: Membership, body: LiveRea
         conduct=conduct.value,
         crm=playbook_crm_fields.brain_block(crm_values),
     )
-    # A sales demo (services/demo_profile.py): the card sells the company being demoed, from its offer and what it knows,
-    # never this company's. The call's preparation, when the call runs on it, still sets the steps and the client.
-    demo = await run_in_threadpool(demo_profile.active, supabase, membership.user_id)
+    # A sales demo (services/demo_profile.py): when the rep picked a demo buyer for this call, the card sells the company
+    # being demoed, from its offer and what it knows, never this company's. The call's preparation, when the call runs
+    # on it, still sets the steps and the client.
+    demo = await run_in_threadpool(demo_profile.for_call, supabase, membership.company_id, body.demo_buyer_id)
     if demo:
         base = replace(base, product_context=demo.product_context, knowledge=demo.knowledge or None)
     return call_preps.brain_context(base, prep.value, body.prep_active)

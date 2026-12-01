@@ -60,6 +60,8 @@ const STEP_EVENTS = new Set(["ask_step", "tick", "untick"]);
 export type LiveBrainCall = {
   callId?: string | null;
   contactId?: string | null;
+  /** The demo buyer the rep picked for this call in the island (none: the company's own help). */
+  demoBuyerId?: string | null;
   /** The contact's name as the CRM has it: the island's contact button. */
   contactName?: string | null;
   callMode?: "softphone" | "meeting";
@@ -205,6 +207,7 @@ export function useLiveBrain(
     typeKey: callRef.current.typeKey,
     prepActive: callRef.current.prepActive,
     typeLabel: callRef.current.typeLabel,
+    demoBuyerId: callRef.current.demoBuyerId,
   });
 
   const runPoints = async (spec: Spec, options: { asked: boolean }) => {

@@ -15,14 +15,29 @@ export interface DemoClip {
   id: string;
   label: string;
   line: string;
-  audio_b64: string;
+  /** Absent on a buyer read back from the list: the audio is only kept by the page that made it. */
+  audio_b64?: string;
+}
+
+/** A demo buyer as the list shows it (backend services/demo_profile.py public). */
+export interface DemoBuyer {
+  id: string;
+  /** The company being demoed. */
+  name: string;
+  /** Who the buyer is: "Ramón Castillo · INDOTEL". */
+  prospect: string | null;
+  /** Offered in the island's call menu. */
+  active: boolean;
+  scenario: DemoScenario | null;
+  created_at: string;
 }
 
 export interface DemoScenario {
-  /** False when live help could not be set to answer as the demoed company (the migration is missing). */
-  profile_saved?: boolean;
-  profile_error?: string;
+  /** The buyer this scenario made (a new scenario only). */
+  buyer?: DemoBuyer;
   persona: DemoPersona;
+  /** What the buyer knows about their own work, told only when asked ("Topic: detail"): the live voice's brief. */
+  brief?: string[];
   voice: string;
   language: DemoLanguage;
   opening: DemoClip;
@@ -63,7 +78,10 @@ export interface DemoUrlAnalysis {
 
 export const demoBuyerApi = {
   analyzeUrl: (url: string) => api.post<DemoUrlAnalysis>("/demo/analyze-url", { url }),
-  clearProfile: () => api.post<{ ok: boolean }>("/demo/profile/clear"),
+  buyers: () => api.get<{ buyers: DemoBuyer[] }>("/demo/buyers"),
+  setActive: (id: string, active: boolean) => api.patch<{ buyer: DemoBuyer }>(`/demo/buyers/${encodeURIComponent(id)}`, { active }),
+  setBrief: (id: string, brief: string[]) => api.patch<{ buyer: DemoBuyer }>(`/demo/buyers/${encodeURIComponent(id)}`, { brief }),
+  remove: (id: string) => api.delete(`/demo/buyers/${encodeURIComponent(id)}`),
   createScenario: (body: DemoScenarioRequest) => api.post<DemoScenario>("/demo/scenario", body),
   reply: (scenario: DemoScenario, history: DemoTurn[], sellerText: string) =>
     api.post<DemoReply>("/demo/reply", {

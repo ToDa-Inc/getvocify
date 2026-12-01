@@ -77,6 +77,9 @@ export type VocifyDesktopBridge = {
     /** The channel the rep switched to in the island (types by channel): sent when `liveType.channel`
      * is shown and not `fixed`. An island that does not know the field never sends it. */
     onCallChannel?(cb: (payload: { kind: "call" | "meeting" }) => void): () => void;
+    /** The demo buyer picked in the island's call menu for this call ({ key: null }: the company's own help). Sent
+     * only when `liveType.profiles` is shown. An island that does not know the field never sends it. */
+    onCallProfile?(cb: (payload: { key: string | null }) => void): () => void;
     /** A choice made in the island's post-call card: { type, ...details }. */
     onPostCallAction?(cb: (action: { type: string; [key: string]: unknown }) => void): () => void;
     /**

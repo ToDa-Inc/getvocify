@@ -127,6 +127,8 @@ export type ReadingCall = {
   /** The call runs on the contact's preparation (the backend uses its milestones as the steps). */
   prepActive?: boolean;
   typeLabel?: string | null;
+  /** The demo buyer the rep picked for this call in the island: the card sells as that company. */
+  demoBuyerId?: string | null;
 };
 
 type StateLike = ReturnType<typeof import("../../shared/live-call/state.js").emptyLiveState>;
@@ -161,6 +163,7 @@ export function buildReading(input: {
     ...(call.prepActive ? { prep_active: true } : {}),
     ...(call.typeLabel ? { type_label: call.typeLabel } : {}),
     ...(call.contactId ? { contact_id: call.contactId } : {}),
+    ...(call.demoBuyerId ? { demo_buyer_id: call.demoBuyerId } : {}),
     reason,
     turns: input.turns,
     ...(focus ? { focus_from: focus } : {}),

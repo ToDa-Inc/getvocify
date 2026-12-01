@@ -96,6 +96,8 @@ class LiveReading(BaseModel):
     # The rep runs this call on the contact's preparation (the island's type selector): its milestones are the steps.
     prep_active: bool = False
     product_context: Optional[str] = Field(default=None, max_length=8000)
+    # The demo buyer the rep picked for this call in the island (services/demo_profile.py): the card sells as it.
+    demo_buyer_id: Optional[str] = Field(default=None, max_length=64)
     reason: Reason = "turn_end"
     # The call so far: head and tail as the client keeps them. Turn ids are the identity of everything below.
     turns: list[LiveTurn] = Field(..., max_length=MAX_TURNS)
