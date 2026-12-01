@@ -809,6 +809,8 @@ def finalize_rewrite(raw: Optional[dict], req: LiveReading, ctx: brain.BrainCont
 STEP_SYSTEM = """You are Vocify's live assist. During a live sales call the rep tapped a pending item of their playbook and wants ONE
 question to ask now that moves it forward.
 - Build it from the last minutes of the CALL, with the prospect's own words; never ask what they already said or what is KNOWN.
+- THIS CLIENT (when given) is what is known about them before the call: build on it (their role, their pain, who decides)
+  and never ask what it already says. When the CALL is empty (nothing said yet), the question opens the item from it.
 - For an item with missing parts, ask for the FIRST missing part.
 - Never presume anything the CALL does not show: an earlier agreement, work you did with them or companies like theirs, a pilot,
   a change of tool, which CRM they use, their figures. When the item's detail assumes it, ask a plain question instead.
@@ -824,7 +826,8 @@ def build_step_prompt(req: LiveReading, ctx: brain.BrainContext, item: dict) -> 
     known = [labels.get(i, i) for i in (progress.known_data if progress else [])]
     return (
         f"PREFERRED LANGUAGE HINT: {req.language}\n\n"
-        f"CALL, the last minutes (turn ids in brackets):\n{brain.transcript_block(_recent_turns(req))}\n\n"
+        + (f"{ctx.client}\n\n" if getattr(ctx, "client", "") else "")
+        + f"CALL, the last minutes (turn ids in brackets):\n{brain.transcript_block(_recent_turns(req))}\n\n"
         f"KNOWN ALREADY: {', '.join(known) or 'nothing yet'}\n"
         f"ITEM: {_item_line(item)}\n\nJSON only."
     )
@@ -890,15 +893,16 @@ async def read_points(req: LiveReading, ctx: brain.BrainContext) -> AsyncIterato
     """token events while the model writes, then one result event (see the shape in shared/live-call/state.js)."""
     cursor = brain.cursor_of(req.turns)
     base = {"producer": "points", "state_version": req.state_version, "cursor": cursor}
+    # A step's question can be asked before anything is said: it opens from the step and what is known about the client.
+    if req.reason == "ask_step":
+        async for event in read_step_question(req, ctx, {**base, "reason": "ask_step"}):
+            yield event
+        return
     if not req.turns:
         yield {"type": "result", **base, "points": [], "closed": [], "nothing": True, "skipped": "empty", "guards": {}}
         return
     if req.reason == "rewrite":
         async for event in read_rewrite(req, ctx, {**base, "reason": "rewrite"}):
-            yield event
-        return
-    if req.reason == "ask_step":
-        async for event in read_step_question(req, ctx, {**base, "reason": "ask_step"}):
             yield event
         return
     if req.reason not in ASKED and req.cursor and req.cursor == cursor:

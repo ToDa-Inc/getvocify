@@ -415,7 +415,8 @@ export function useLiveBrain(
   const readOnce = async (which: "rewrite" | "step", reason: LiveReason, target: ReadingTarget): Promise<Record<string, unknown> | null> => {
     oneShotRef.current[which]?.abort();
     const wire = toWireTurns(turnsRef.current);
-    if (!activeRef.current || !wire.length) return null;
+    // A step's question needs no words yet: it opens from the step and what is known about the client.
+    if (!activeRef.current || (!wire.length && which !== "step")) return null;
     const controller = new AbortController();
     oneShotRef.current[which] = controller;
     try {
