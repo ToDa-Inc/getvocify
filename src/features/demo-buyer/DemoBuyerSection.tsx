@@ -541,7 +541,8 @@ export default function DemoBuyerSection() {
   const buyerId = openId ?? scenario.buyer?.id ?? null;
   const brief = scenario.brief ?? [];
   const calling = liveState === "connecting" || liveState === "ready" || liveState === "listening" || liveState === "speaking";
-  const topics = [...brief.map((line) => line.split(":")[0].trim()).filter(Boolean), ...scenario.objections.map((o) => o.label)];
+  // The chips steer the next turn: the buyer's own concerns, one each (the brief is for the voice, not a list of topics).
+  const topics = [...new Set(scenario.objections.map((o) => o.label.trim()).filter(Boolean))];
   const saveBrief = async () => {
     if (!buyerId || briefDraft === null) return;
     const lines = briefDraft.split("\n").map((line) => line.trim()).filter(Boolean);
