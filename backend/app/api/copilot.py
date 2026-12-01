@@ -471,6 +471,11 @@ async def _brain_context(supabase: Client, membership: Membership, body: LiveRea
         conduct=conduct.value,
         crm=playbook_crm_fields.brain_block(crm_values),
     )
+    # A sales demo (services/demo_profile.py): the card sells the company being demoed, from its offer and what it knows,
+    # never this company's. The call's preparation, when there is one, still sets the steps and the client.
+    demo = await run_in_threadpool(demo_profile.active, supabase, membership.user_id)
+    if demo:
+        base = replace(base, product_context=demo.product_context, knowledge=demo.knowledge or None)
     return call_preps.brain_context(base, prep.value)
 
 
