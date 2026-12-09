@@ -170,7 +170,8 @@ def build_progress_prompt(req: LiveReading, ctx: brain.BrainContext, aids: Optio
         f"{parts + chr(10) + chr(10) if parts else ''}"
         f"{brain.qualification_block(snapshot)}\n\n{ctx.today}\n\n"
         f"CALL (turn ids in brackets):\n{brain.transcript_block(req.turns)}\n\n"
-        f"{_state_block(req, snapshot)}\n\n{changed}{asked}{brain.window_line(req.focus_from)}\n\nJSON only."
+        f"{_state_block(req, snapshot)}\n\n{changed}{asked}{brain.window_line(req.focus_from)}\n\n"
+        f"{brain.language_line(req.turns)}\n\nJSON only."
     )
 
 
@@ -503,7 +504,7 @@ async def read_recap(req: LiveReading, ctx: brain.BrainContext) -> dict[str, Any
     base = {"type": "result", "producer": "recap", "state_version": req.state_version, "up_to": turns[-1].id if turns else None}
     if not turns:
         return {**base, "lines": [], "unknown": [], "guards": {}}
-    prompt = f"CALL MODE: {req.call_mode}\nPREFERRED LANGUAGE HINT: {req.language}\n\n{ctx.today}\n\nCALL (turn ids in brackets):\n{brain.transcript_block(turns)}\n\nJSON only."
+    prompt = f"CALL MODE: {req.call_mode}\nPREFERRED LANGUAGE HINT: {req.language}\n\n{ctx.today}\n\nCALL (turn ids in brackets):\n{brain.transcript_block(turns)}\n\n{brain.language_line(turns)}\n\nJSON only."
     raw, meta = await brain.complete_json(RECAP_SYSTEM, prompt, kind="recap")
     if raw is None:
         return {"type": "error", "message": meta.get("error") or "no answer", "producer": "recap"}

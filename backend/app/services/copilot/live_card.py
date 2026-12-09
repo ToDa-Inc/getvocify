@@ -841,37 +841,6 @@ ASKED_NOTE = ("\n\nTHE REP ASKED YOU NOW («what do I say?»): give the next use
               "what they just said or the next step toward the goal, not a move already made; silence only when nothing fits.")
 
 
-# The sources are often in another language than the call (a Spanish playbook, a call in English). Told only "the language
-# of the call", the model followed the sources: on an English test call 4 of 4 cards came out in Spanish, and with a
-# general note still 2 of 4 when an approved answer matched (2026-12-09). Named, it follows.
-LANGUAGE_NAMES = {"es": "Spanish", "en": "English", "fr": "French", "de": "German", "it": "Italian", "pt": "Portuguese", "ca": "Catalan"}
-# Short words each language uses all the time and the others rarely: enough to tell which one the other side speaks.
-FUNCTION_WORDS = {
-    "es": {"que", "de", "el", "la", "los", "las", "es", "por", "para", "con", "una", "pero", "muy", "también", "está", "nosotros", "tenemos", "qué", "cómo", "ya"},
-    "en": {"the", "and", "is", "are", "you", "we", "it", "of", "to", "what", "how", "that", "this", "with", "our", "have", "but", "do", "don't", "would"},
-    "fr": {"le", "les", "et", "est", "vous", "nous", "pour", "avec", "une", "mais", "très", "c'est", "pas", "dans", "qui"},
-    "de": {"der", "die", "das", "und", "ist", "wir", "sie", "nicht", "mit", "ein", "eine", "aber", "auch", "für", "wie"},
-    "it": {"il", "che", "di", "è", "per", "con", "una", "ma", "molto", "anche", "sono", "non", "gli", "della", "come"},
-    "pt": {"o", "os", "que", "de", "é", "para", "com", "uma", "mas", "muito", "também", "não", "nós", "você", "está"},
-    "ca": {"que", "de", "el", "la", "és", "per", "amb", "una", "però", "molt", "també", "no", "nosaltres", "som", "està"},
-}
-
-
-def call_language(turns: list[dict]) -> Optional[str]:
-    """The language the other side speaks, from their last words; None when it is not clear (too few words, or close)."""
-    words = re.findall(r"[\w']+", " ".join(t["text"] for t in turns if t["who"] == "them")[-1500:].lower())
-    hits = sorted(((sum(1 for w in words if w in vocab), code) for code, vocab in FUNCTION_WORDS.items()), reverse=True)
-    (best, code), (second, _) = hits[0], hits[1]
-    return code if best >= 4 and best >= 2 * second else None
-
-
-def language_note(turns: list[dict]) -> str:
-    name = LANGUAGE_NAMES.get(call_language(turns) or "")
-    said = f"in {name}, the language the other side speaks" if name else "in the language the other side speaks in THE CONVERSATION"
-    return (f"\n\nLANGUAGE: write both \"read\" and \"line\" {said}, even when these instructions, the SOURCES and their "
-            "examples are in another language: translate what you take from them.")
-
-
 ASKED_TRIES = 2  # more tries an asked reading gets after a dropped card; an automatic one gets one, only for a repeat
 
 
@@ -1106,7 +1075,7 @@ async def read_card(body: Any, ctx: Any) -> dict:
     sources = sources_text(ctx, motion)
     started = time.perf_counter()
     user = (reading_input(sources, turns, end, now, shown, pending) + (ASKED_NOTE if moment == "asked" else "")
-            + (spotted(body.objection, ctx.snapshot) if moment == "them_urgent" else "") + language_note(turns))
+            + (spotted(body.objection, ctx.snapshot) if moment == "them_urgent" else "") + "\n\n" + brain.language_line(turns))
     out, meta = await ask(SYSTEM, user, SCHEMA, max_tokens=TOKENS, temperature=READ_TEMPERATURE)
     trace: dict[str, Any] = {"reading": out, "reading_ms": meta["latency_ms"]}
     result.update(model=meta["model"], trace=trace)

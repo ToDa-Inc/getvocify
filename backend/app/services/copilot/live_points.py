@@ -259,7 +259,7 @@ def build_prompt(
         f"{brain.entries_block(snapshot) if snapshot else ''}{steps}\n\n{ctx.today}\n\n"
         f"CALL (turn ids in brackets):\n{brain.transcript_block(req.turns)}\n\n"
         f"{_state_block(req, snapshot)}\n\n{_open_points_block(req, by_id)}\n\n"
-        f"{brain.window_line(req.focus_from)}\n{ask}\n\nJSON only."
+        f"{brain.window_line(req.focus_from)}\n{ask}\n\n{brain.language_line(req.turns)}\n\nJSON only."
     )
 
 
@@ -782,7 +782,8 @@ def build_rewrite_prompt(req: LiveReading, ctx: brain.BrainContext, point: Point
         f"CALL, the last minutes (turn ids in brackets):\n{brain.transcript_block(_recent_turns(req, point.turn_ids))}\n\n"
         f"THE POINT: {point.kind} · their words: «{brain._clip(point.title, 200)}» · turns {','.join(point.turn_ids) or '?'}\n"
         f"VERSIONS ALREADY SHOWN:\n" + ("\n".join(f"- {v}" for v in shown) or "- (none)") + "\n\n"
-        f"SOURCE: {source or 'none: the answer is not in the company knowledge. Write a question back, never a fact.'}\n\nJSON only."
+        f"SOURCE: {source or 'none: the answer is not in the company knowledge. Write a question back, never a fact.'}\n\n"
+        f"{brain.language_line(req.turns)}\n\nJSON only."
     )
 
 
@@ -829,7 +830,7 @@ def build_step_prompt(req: LiveReading, ctx: brain.BrainContext, item: dict) -> 
         + (f"{ctx.client}\n\n" if getattr(ctx, "client", "") else "")
         + f"CALL, the last minutes (turn ids in brackets):\n{brain.transcript_block(_recent_turns(req))}\n\n"
         f"KNOWN ALREADY: {', '.join(known) or 'nothing yet'}\n"
-        f"ITEM: {_item_line(item)}\n\nJSON only."
+        f"ITEM: {_item_line(item)}\n\n{brain.language_line(req.turns)}\n\nJSON only."
     )
 
 

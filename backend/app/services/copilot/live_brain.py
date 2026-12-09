@@ -127,6 +127,42 @@ def transcript_block(turns: list[LiveTurn]) -> str:
     return "\n".join(turn_line(t) for t in turns) or "(empty)"
 
 
+# ---------- the language of the call ----------
+# The playbook is often in another language than the call (a Spanish playbook, a call in English). Told only "the
+# prospect's language", the models followed the playbook: on an English test call (2026-12-09) the card, Responder, a
+# rewrite, a step's question and the next step's words all came out in Spanish. Named, they follow it.
+
+LANGUAGE_NAMES = {"es": "Spanish", "en": "English", "fr": "French", "de": "German", "it": "Italian", "pt": "Portuguese", "ca": "Catalan"}
+# Short words each language uses all the time and the others rarely: enough to tell which one the other side speaks.
+FUNCTION_WORDS = {
+    "es": {"que", "de", "el", "la", "los", "las", "es", "por", "para", "con", "una", "pero", "muy", "también", "está", "nosotros", "tenemos", "qué", "cómo", "ya"},
+    "en": {"the", "and", "is", "are", "you", "we", "it", "of", "to", "what", "how", "that", "this", "with", "our", "have", "but", "do", "don't", "would"},
+    "fr": {"le", "les", "et", "est", "vous", "nous", "pour", "avec", "une", "mais", "très", "c'est", "pas", "dans", "qui"},
+    "de": {"der", "die", "das", "und", "ist", "wir", "sie", "nicht", "mit", "ein", "eine", "aber", "auch", "für", "wie"},
+    "it": {"il", "che", "di", "è", "per", "con", "una", "ma", "molto", "anche", "sono", "non", "gli", "della", "come"},
+    "pt": {"o", "os", "que", "de", "é", "para", "com", "uma", "mas", "muito", "também", "não", "nós", "você", "está"},
+    "ca": {"que", "de", "el", "la", "és", "per", "amb", "una", "però", "molt", "també", "no", "nosaltres", "som", "està"},
+}
+
+
+def call_language(turns: Iterable[Any]) -> Optional[str]:
+    """The language the other side speaks, from their last words; None when it is not clear (too few words, or close).
+    Turns are LiveTurn or {"who", "text"} dicts."""
+    said = [t.text if hasattr(t, "text") else t["text"] for t in turns if (t.who if hasattr(t, "who") else t["who"]) == "them"]
+    words = re.findall(r"[\w']+", " ".join(said)[-1500:].lower())
+    hits = sorted(((sum(1 for w in words if w in vocab), code) for code, vocab in FUNCTION_WORDS.items()), reverse=True)
+    (best, code), (second, _) = hits[0], hits[1]
+    return code if best >= 4 and best >= 2 * second else None
+
+
+def language_line(turns: Iterable[Any]) -> str:
+    """The last instruction of a prompt: which language to write in, by name when the call shows it."""
+    name = LANGUAGE_NAMES.get(call_language(turns) or "")
+    said = f"in {name}, the language the other side speaks" if name else "in the language the other side speaks in the CALL"
+    return (f"LANGUAGE: write every sentence for the rep and every summary line {said}, even when these instructions, the "
+            "playbook and its examples are in another language: translate what you take from them.")
+
+
 def window_line(focus_from: Optional[str]) -> str:
     """Where the reading window starts, said after the call so that the call itself stays the same between readings."""
     return f"READING WINDOW: from turn {focus_from} to the end; the turns before it are context." if focus_from else "READING WINDOW: the whole call."
