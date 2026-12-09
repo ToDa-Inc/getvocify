@@ -805,8 +805,11 @@ def test_call_language_names_the_language_the_other_side_speaks():
     them = lambda *texts: [{"who": "them", "text": t} for t in texts]
     assert call_language(them("Our portfolio companies already have their own tools. Why would they need this?")) == "en"
     assert call_language(them("Nosotros ya tenemos un CRM y la verdad es que no nos hace falta")) == "es"
-    # The rep's words never decide it, and a greeting is too short to tell.
-    assert call_language([{"who": "you", "text": "What is this about and how do you work with the team?"}]) is None
+    # A greeting is too short to tell; at the start the whole call decides, the rep's words included.
     assert call_language(them("Pieter de Vries, good morning.")) is None
+    assert call_language(them("Pieter de Vries, good morning.") + [{"who": "you", "text": "Hi, this is Dani. Do you have ten minutes?"}]) == "en"
+    assert call_language(them("Sí, dígame.") + [{"who": "you", "text": "Hola, soy Dani de Vocify. Te llamo porque también trabajamos con el equipo comercial de empresas como la vuestra."}]) == "es"
+    # Once they have said enough, their words decide.
+    assert call_language(them("We already have HubSpot and it is what we use") + [{"who": "you", "text": "Vale, ¿y qué tal os va con eso de los equipos?"}]) == "en"
     assert "in English" in language_line(them("What does it cost per seat? We have a lot of software already."))
     assert "in the language the other side speaks in the CALL" in language_line(them("Hola."))

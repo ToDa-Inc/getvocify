@@ -134,25 +134,31 @@ def transcript_block(turns: list[LiveTurn]) -> str:
 
 LANGUAGE_NAMES = {"es": "Spanish", "en": "English", "fr": "French", "de": "German", "it": "Italian", "pt": "Portuguese", "ca": "Catalan"}
 # Short words each language uses all the time and the others rarely: enough to tell which one the other side speaks.
+# Catalan and Portuguese keep only their own words: «de», «que», «el» are Spanish too and made Spanish calls a tie.
 FUNCTION_WORDS = {
     "es": {"que", "de", "el", "la", "los", "las", "es", "por", "para", "con", "una", "pero", "muy", "también", "está", "nosotros", "tenemos", "qué", "cómo", "ya"},
     "en": {"the", "and", "is", "are", "you", "we", "it", "of", "to", "what", "how", "that", "this", "with", "our", "have", "but", "do", "don't", "would"},
     "fr": {"le", "les", "et", "est", "vous", "nous", "pour", "avec", "une", "mais", "très", "c'est", "pas", "dans", "qui"},
     "de": {"der", "die", "das", "und", "ist", "wir", "sie", "nicht", "mit", "ein", "eine", "aber", "auch", "für", "wie"},
     "it": {"il", "che", "di", "è", "per", "con", "una", "ma", "molto", "anche", "sono", "non", "gli", "della", "come"},
-    "pt": {"o", "os", "que", "de", "é", "para", "com", "uma", "mas", "muito", "também", "não", "nós", "você", "está"},
-    "ca": {"que", "de", "el", "la", "és", "per", "amb", "una", "però", "molt", "també", "no", "nosaltres", "som", "està"},
+    "pt": {"não", "você", "também", "com", "uma", "muito", "é", "nós", "isso", "então", "obrigado", "vocês", "estamos"},
+    "ca": {"és", "per", "amb", "però", "molt", "també", "nosaltres", "som", "aquest", "això", "perquè", "doncs", "tenim"},
 }
 
 
-def call_language(turns: Iterable[Any]) -> Optional[str]:
-    """The language the other side speaks, from their last words; None when it is not clear (too few words, or close).
-    Turns are LiveTurn or {"who", "text"} dicts."""
-    said = [t.text if hasattr(t, "text") else t["text"] for t in turns if (t.who if hasattr(t, "who") else t["who"]) == "them"]
-    words = re.findall(r"[\w']+", " ".join(said)[-1500:].lower())
+def _language_of(texts: list[str]) -> Optional[str]:
+    words = re.findall(r"[\w']+", " ".join(texts)[-1500:].lower())
     hits = sorted(((sum(1 for w in words if w in vocab), code) for code, vocab in FUNCTION_WORDS.items()), reverse=True)
     (best, code), (second, _) = hits[0], hits[1]
-    return code if best >= 4 and best >= 2 * second else None
+    return code if best >= 3 and best >= 2 * second else None
+
+
+def call_language(turns: Iterable[Any]) -> Optional[str]:
+    """The language the other side speaks, from their last words. At the start of a call they have said too little
+    («good morning»), so the whole call decides until they have. None when it is still not clear. Turns are LiveTurn
+    or {"who", "text"} dicts."""
+    pairs = [((t.who, t.text) if hasattr(t, "who") else (t["who"], t["text"])) for t in turns]
+    return _language_of([text for who, text in pairs if who == "them"]) or _language_of([text for _, text in pairs])
 
 
 def language_line(turns: Iterable[Any]) -> str:
