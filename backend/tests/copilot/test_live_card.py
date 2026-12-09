@@ -797,3 +797,16 @@ def test_openrouter_waits_its_turn_while_the_second_request_to_together_may_stil
     sent = _providers(monkeypatch, [(1.0, '{"n": 1}'), (0.05, '{"n": 2}')])
     out, _ = run(live_card.ask("s", "u", {}, max_tokens=10, temperature=0, hedge_s=0.1))
     assert out == {"n": 2} and sent == ["direct", "direct"]
+
+
+def test_call_language_names_the_language_the_other_side_speaks():
+    from app.services.copilot.live_card import call_language, language_note
+
+    them = lambda *texts: [{"who": "them", "text": t} for t in texts]
+    assert call_language(them("Our portfolio companies already have their own tools. Why would they need this?")) == "en"
+    assert call_language(them("Nosotros ya tenemos un CRM y la verdad es que no nos hace falta")) == "es"
+    # The rep's words never decide it, and a greeting is too short to tell.
+    assert call_language([{"who": "you", "text": "What is this about and how do you work with the team?"}]) is None
+    assert call_language(them("Pieter de Vries, good morning.")) is None
+    assert "in English" in language_note(them("What does it cost per seat? We have a lot of software already."))
+    assert "THE CONVERSATION" in language_note(them("Hola."))
