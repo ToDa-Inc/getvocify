@@ -34,6 +34,17 @@ def live_provider() -> dict[str, Any]:
     return {"provider": {"only": [name]}} if name else {"provider": {"sort": "latency"}}
 
 
+def gateway_source(client: httpx.AsyncClient, payload: dict[str, Any]) -> list[tuple[str, Callable[[], AsyncIterator[str]]]]:
+    """The AI Gateway as the last source of a live answer (the same model): it answers when the direct provider and
+    OpenRouter both failed (OpenRouter's 402: no credit) or are slow. Nothing without its key."""
+    from app.services.llm import gateway
+
+    key = gateway.gateway_key()
+    if not key:
+        return []
+    return [("gateway", lambda: _sse_pieces(client, gateway.GATEWAY_URL, gateway.gateway_headers(key), gateway.gateway_payload(payload)))]
+
+
 def live_direct() -> Optional[tuple[str, str, str]]:
     """(url, key, model) of the direct provider for live help, when one is configured."""
     url, key, model = (
@@ -230,12 +241,13 @@ async def stream_objection_suggestion(
                 sources = [
                     ("direct", lambda: _sse_pieces(client, url, {"Authorization": f"Bearer {key}"}, direct_payload)),
                     ("openrouter", lambda: _sse_pieces(client, OPENROUTER_URL, router_headers, payload)),
+                    *gateway_source(client, payload),
                 ]
                 winner = ""
                 async for winner, text in first_writer(sources, settings.COPILOT_HEDGE_MS / 1000):
                     assembled += text
                     yield {"type": "token", "text": text}
-            used = f"direct:{direct_model}" if winner == "direct" else f"openrouter:{model_used}"
+            used = f"direct:{direct_model}" if winner == "direct" else f"{winner or 'openrouter'}:{model_used}"
             yield _result_event(assembled, call_mode, grounding, latest_turn, used, t0)
         except Exception as e:
             logger.exception("Copilot suggest failed")

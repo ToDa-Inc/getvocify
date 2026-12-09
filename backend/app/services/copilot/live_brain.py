@@ -18,7 +18,7 @@ import httpx
 from app.config import settings
 from app.services.copilot.live_models import LiveTurn
 from app.services.copilot.prompts import _approved_answers, _clip, format_company_knowledge, format_company_reference
-from app.services.copilot.suggest import OPENROUTER_URL, _sse_pieces, first_writer, live_direct, live_provider, live_reasoning
+from app.services.copilot.suggest import OPENROUTER_URL, _sse_pieces, first_writer, gateway_source, live_direct, live_provider, live_reasoning
 from app.services.llm.shared import extract_json
 from app.services.playbooks.motion import GOAL_FOR_MOTION
 
@@ -383,10 +383,11 @@ async def stream_json(system: str, user: str, *, kind: str) -> AsyncIterator[dic
                 sources.append(("direct", lambda: _sse_pieces(client, url, {"Authorization": f"Bearer {key}"}, direct_payload)))
             if api_key:
                 sources.append(("openrouter", lambda: _sse_pieces(client, OPENROUTER_URL, router_headers, payload)))
+            sources += gateway_source(client, payload)
             async for winner, text in first_writer(sources, settings.COPILOT_HEDGE_MS / 1000):
                 assembled += text
                 yield {"type": "token", "text": text}
-        used = f"direct:{direct[2]}" if winner == "direct" and direct else f"openrouter:{model}"
+        used = f"direct:{direct[2]}" if winner == "direct" and direct else f"{winner or 'openrouter'}:{model}"
         yield {"type": "text", "text": assembled, "model": used, "latency_ms": int((time.perf_counter() - started) * 1000)}
     except Exception as exc:
         logger.exception("Live brain model call failed")

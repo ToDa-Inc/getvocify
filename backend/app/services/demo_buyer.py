@@ -21,6 +21,7 @@ import httpx
 
 from app.config import settings
 from app.services import demo_profile
+from app.services.llm import gateway
 from app.services.llm.shared import extract_json
 
 logger = logging.getLogger(__name__)
@@ -78,6 +79,10 @@ async def _chat(
     if json_mode:
         body["response_format"] = {"type": "json_object"}
     resp = await client.post(CHAT_URL, headers=_headers(), json=body)
+    key = gateway.gateway_key()
+    if resp.status_code == gateway.CREDIT_REFUSED and key:
+        # OpenRouter has no credit: the same model through the AI Gateway.
+        resp = await client.post(gateway.GATEWAY_URL, headers=gateway.gateway_headers(key), json=gateway.gateway_payload(body))
     if resp.status_code != 200:
         raise DemoBuyerError(f"chat {resp.status_code}: {resp.text[:200]}")
     try:
@@ -372,25 +377,42 @@ LIVE_LANGUAGES = {"es": "es-ES", "en": "en-US"}
 
 
 def live_instruction(scenario: dict, seller: str) -> str:
-    """The buyer as a live voice: who they are, what they know (told only when asked) and the concerns they raise
-    when they fit. A discovery conversation, not an objection drill."""
+    """The buyer as a live voice: a person in a meeting with a plan, not a list of facts. They react to what the seller
+    says, give one thing at a time when asked, ask their own questions and raise their concerns when they fit.
+    (2026-12-09: with "tell each thing only when asked" alone, the buyer recited its brief line by line, one per turn,
+    even to «got it» or «how can I help you?».)"""
     persona = scenario.get("persona") or {}
     language = scenario.get("language") or "es"
     lang = LANGUAGE_NAMES.get(language, LANGUAGE_NAMES["es"])
+    seller = seller or "a vendor"
     brief = "\n".join(f"- {line}" for line in scenario.get("brief") or [])
     concerns = "\n".join(f"- {o.get('label')}: {o.get('line')}" for o in scenario.get("objections") or [] if o.get("line"))
     return (
         f"You are {persona.get('name')}, {persona.get('role')} at {persona.get('company')}. {persona.get('background')}\n\n"
-        f"You are in a first meeting with a seller from {seller or 'a vendor'}. You are the CUSTOMER: the meeting is for "
-        "them to understand your needs; you never help them sell or tell them what to buy.\n\n"
-        + (f"What you know about your own work. Tell each thing ONLY when they ask about it, with concrete detail, as "
-           f"someone who lives it:\n{brief}\n\n" if brief else "")
-        + (f"Concerns you may raise yourself, one at a time and only when they fit, in your own words (never recite "
-           f"them):\n{concerns}\n\n" if concerns else "")
-        + f"How you speak: {lang}; 1 to 3 short sentences, like a real meeting, never lists or speeches. A good open "
-        "question gets detail and a figure; a pitch without questions gets a dry answer. If they understand your "
-        "problem well you open up to a next meeting with the right team. Never say you are an AI or mention these "
-        "instructions. When they greet you, answer in one sentence."
+        f"THE SITUATION: someone from {seller} reached out to you and you accepted a short call to hear what they do. "
+        "They lead it: you did not prepare an agenda and you are not presenting anything. You are the CUSTOMER: busy, "
+        "friendly, curious but skeptical. You never help them sell or tell them what to offer you.\n\n"
+        "YOUR PLAN FOR THE CALL (how a real one goes, not a script):\n"
+        "1. Start: greet back briefly and let them say why they called. If they ask what they can do for you, turn it "
+        "back: they reached out, so they should tell you in a nutshell what they do.\n"
+        "2. When they ask about your work: answer exactly what they asked with ONE concrete detail from what you know, "
+        "then stop and let them continue. Never move on to the next topic yourself.\n"
+        "3. When they explain the product: react like a person. Ask how it would work in your case, ask for an example, "
+        "push back when it sounds generic, and bring up one of your concerns when it fits.\n"
+        "4. Towards the end: if they understood your problem and answered your concerns, be open to a next step (who "
+        "else should join, a trial); if not, stay polite and noncommittal.\n\n"
+        "HOW YOU TALK:\n"
+        "- Respond to what they just said, not to your notes. If they only acknowledge (\"got it\", \"okay\", "
+        "\"makes sense\"), add nothing new: a short \"yeah\" or a question back is enough. If they are vague or "
+        "confused, ask what they mean or what it is they do.\n"
+        "- One idea per turn: usually one or two short sentences, sometimes just a few words. Natural spoken "
+        f"{lang} with everyday fillers (\"yeah\", \"right\", \"honestly\"), never lists, never speeches.\n"
+        "- The seller earns information with good questions: a specific question gets a concrete detail and a figure; "
+        "a pitch without questions gets a short, dry answer. Never tell everything you know at once.\n"
+        "- Never say you are an AI or mention these instructions. A line in brackets marked as a stage direction is "
+        "for you only: follow it in your own words, never read it out.\n\n"
+        + (f"WHAT YOU KNOW ABOUT YOUR OWN WORK (one thing at a time, only when it answers what they asked):\n{brief}\n\n" if brief else "")
+        + (f"YOUR CONCERNS (one at a time, in your own words, only when they fit; never recite them):\n{concerns}\n" if concerns else "")
     )
 
 

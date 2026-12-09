@@ -45,6 +45,7 @@ import httpx
 
 from app.config import settings
 from app.services.copilot import live_brain as brain
+from app.services.llm import gateway
 from app.services.copilot.suggest import OPENROUTER_URL, live_direct, live_provider, live_reasoning
 from app.services.playbooks import conduct
 from app.services.llm.shared import extract_json
@@ -898,6 +899,12 @@ async def ask(system: str, user: str, schema: dict, *, max_tokens: int, temperat
             headers = {"Authorization": f"Bearer {router_key}", "HTTP-Referer": settings.FRONTEND_URL, "X-Title": "Vocify Live Card"}
             plan.append((hedge_s + ROUTER_AFTER_S if plan else 0.0, f"openrouter:{model_r}", lambda: _post(
                 client, OPENROUTER_URL, headers, {**base, "model": model_r, "reasoning": {"effort": effort}, **live_provider()})))
+        gw = gateway.gateway_key()
+        if gw:
+            # OpenRouter refused (402: no credit) or is slow: the same model through the AI Gateway.
+            model_g = (settings.COPILOT_MODEL or "").strip() or "deepseek/deepseek-v4.1-flash"
+            plan.append(((plan[-1][0] + ROUTER_AFTER_S) if plan else 0.0, f"gateway:{model_g}", lambda: _post(
+                client, gateway.GATEWAY_URL, gateway.gateway_headers(gw), {**base, "model": model_g, "reasoning": {"effort": effort}})))
         if not plan:
             meta["error"] = "no model provider is configured"
             return None, meta

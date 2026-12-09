@@ -14,6 +14,7 @@ from app.logging_config import DOMAIN_LLM, log_domain
 from app.metrics import inc_llm_request, inc_pipeline_error
 from app.services.llm.base import BaseLLMProvider
 from app.services.llm.compliance import get_compliance_info
+from app.services.llm import gateway
 from app.services.llm.stream import ToolStreamAccumulator
 from app.services.llm.shared import (
     extract_json,
@@ -136,8 +137,7 @@ class OpenRouterProvider(BaseLLMProvider):
         kwargs = dict(temperature=temperature, response_format=response_format, timeout=timeout,
                       max_retries=max_retries, tools=tools, allow_empty_content=allow_empty_content)
         if not requested.startswith(TOGETHER_PREFIX):
-            return await self._complete_on(messages, model=model, extra=extra, url=OPENROUTER_URL,
-                                           api_key=self.api_key, provider=PROVIDER_NAME, **kwargs)
+            return await self._on_openrouter(messages, model=model, extra=extra, **kwargs)
         model_id = requested[len(TOGETHER_PREFIX):]
         together_extra = dict(extra or {})
         together_extra.setdefault("reasoning", {"enabled": False})
@@ -152,8 +152,23 @@ class OpenRouterProvider(BaseLLMProvider):
             if not fallback:
                 raise
             logger.warning("Together failed for %s (%s); answering with %s via OpenRouter", model_id, e, fallback)
-            return await self._complete_on(messages, model=fallback, extra=together_extra, url=OPENROUTER_URL,
+            return await self._on_openrouter(messages, model=fallback, extra=together_extra, **kwargs)
+
+    async def _on_openrouter(self, messages: list[dict], *, model: Optional[str], extra: Optional[dict], **kwargs) -> dict:
+        """OpenRouter; when it refuses for lack of credit (402), the same model through the AI Gateway."""
+        try:
+            return await self._complete_on(messages, model=model, extra=extra, url=OPENROUTER_URL,
                                            api_key=self.api_key, provider=PROVIDER_NAME, **kwargs)
+        except Exception as e:
+            cause = e.__cause__
+            refused = isinstance(cause, httpx.HTTPStatusError) and cause.response is not None \
+                and cause.response.status_code == gateway.CREDIT_REFUSED
+            key = gateway.gateway_key()
+            if not (refused and key):
+                raise
+            logger.warning("OpenRouter has no credit for %s; answering through the AI Gateway", model or self.model)
+            return await self._complete_on(messages, model=model, extra=gateway.gateway_payload(extra or {}),
+                                           url=gateway.GATEWAY_URL, api_key=key, provider=gateway.PROVIDER_NAME, **kwargs)
 
     async def _complete_on(
         self,
@@ -297,6 +312,10 @@ class OpenRouterProvider(BaseLLMProvider):
                             "401 = Invalid/disabled key or OAuth expired. "
                             "Try: 1) Create new key at openrouter.ai/keys 2) Remove quotes/whitespace from .env"
                         )
+                if (isinstance(e, httpx.HTTPStatusError) and e.response is not None
+                        and e.response.status_code == gateway.CREDIT_REFUSED and provider == PROVIDER_NAME):
+                    inc_llm_request("failure", provider, model_used or self.model)
+                    break
                 if attempt >= retries:
                     inc_llm_request("failure", provider, model_used or self.model)
                     inc_pipeline_error(DOMAIN_LLM, "chat")

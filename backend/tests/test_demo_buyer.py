@@ -236,7 +236,10 @@ def test_the_live_voice_tells_what_it_knows_only_when_asked_and_never_sells():
         "Implemental Systems",
     )
     assert "Ramón Castillo" in text and "Implemental Systems" in text
-    assert "Formato: hojas de cálculo por correo" in text and "ONLY when they ask" in text
+    assert "Formato: hojas de cálculo por correo" in text and "only when it answers what they asked" in text
+    # A plan of its own and a person's reactions, not the brief line by line (2026-12-09)
+    assert "YOUR PLAN FOR THE CALL" in text and "Never move on to the next topic yourself" in text
+    assert "add nothing new" in text
     assert "Cambio de norma: La norma va a cambiar." in text
     assert "never help them sell" in text
 
@@ -245,4 +248,4 @@ def test_no_brief_and_no_concerns_leaves_those_parts_out():
     from app.services.demo_buyer import live_instruction
 
     text = live_instruction({"persona": {"name": "Ana", "role": "CFO", "company": "Acme", "background": ""}}, "")
-    assert "What you know" not in text and "Concerns" not in text
+    assert "WHAT YOU KNOW" not in text and "YOUR CONCERNS" not in text
