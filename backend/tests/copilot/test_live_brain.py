@@ -782,3 +782,19 @@ def test_a_colleague_in_the_meeting_is_named_on_the_sellers_side():
     assert "[t2] You (TONI): ¿Crees" in log and "[t3] You: Y ahí" in log
     assert "Seller (TONI): ¿Crees" in live_card.conversation_lines(turns, [3, 7, 10], now=20)
     assert 'a "You (name)" line is a colleague of the rep' in live_card.SYSTEM
+
+
+def test_a_team_price_worked_out_from_a_price_of_the_sources_is_not_an_invention():
+    allowed = live_brain.numbers_in("Somos 12 comerciales") | live_brain.numbers_in("69 € por comercial al mes")
+    allowed |= live_brain.prices_in("69 € por comercial al mes")
+    assert live_brain.invented_numbers("Para 12 comerciales son 828 € al mes", allowed) == []
+    assert live_brain.invented_numbers("Son 9.936 € al año para el equipo", allowed) == []
+    assert live_brain.invented_numbers("Con 20 comerciales serían 1.380 euros al mes", allowed | {"20"}) == []
+
+
+def test_a_figure_that_is_no_price_times_a_given_one_is_still_an_invention():
+    allowed = live_brain.numbers_in("Somos 12 comerciales y 25 SDRs") | live_brain.prices_in("69 € por comercial al mes") | {"69"}
+    assert live_brain.invented_numbers("Lo usan 300 equipos", allowed) == ["300"]           # 12 × 25, but no price
+    assert live_brain.invented_numbers("Ahorras 1.500 € al mes", allowed) == ["1", "500"]   # no price of the sources reaches it
+    assert live_brain.invented_numbers("Reducimos el ramp up un 55%", allowed) == ["55"]
+    assert live_brain.invented_numbers("Son 828 al mes", allowed) == ["828"]               # a total is said as a price

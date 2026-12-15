@@ -429,7 +429,7 @@ def allowed_numbers(req: Any, ctx: "BrainContext") -> set[str]:
     """Every number the reading was given: the offer, knowledge, history, the playbook, today's date and the call so far."""
     parts = [ctx.product_context, ctx.today, ctx.history or "", format_company_reference(ctx.knowledge), ctx.crm, ctx.client]
     parts += [dump_snapshot_text(ctx.snapshot)] + [t.text for t in req.turns]
-    return set().union(*(numbers_in(part) for part in parts))
+    return set().union(*(numbers_in(part) | prices_in(part) for part in parts))
 
 
 def dump_snapshot_text(snapshot: Optional[dict]) -> str:
@@ -447,6 +447,44 @@ def numbers_in(text: Any) -> set[str]:
     return set(_DIGITS.findall(plain)) | {_SPOKEN[w] for w in plain.split() if w in _SPOKEN}
 
 
+# A price as it is written: a figure (thousands grouped or not, «1.380», «16 560») followed by the currency. normalize()
+# drops «€» and splits «1.380» into «1» and «380», so prices are read from the text as written.
+_PRICE = re.compile(r"(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+(?!\d)|\d+)(?:[.,]\d{1,2})?\s*(?:€|euros?\b|eur\b)", re.IGNORECASE)
+# How a price figure of the sources is kept among the allowed numbers, apart from the plain ones the line is checked against.
+_PRICE_MARK = "€"
+# Months in a year: a price a month said for a year needs no source for the 12.
+_YEAR = 12
+# Enough figures for any call; beyond it the pairs are not worth computing.
+_MAX_FACTORS = 300
+
+
+def prices_in(text: Any) -> set[str]:
+    """The prices a text says (a figure followed by €, euro or euros), marked so they never pass for a plain number."""
+    return {_PRICE_MARK + "".join(_DIGITS.findall(figure)) for figure in _PRICE.findall(str(text or ""))}
+
+
+def _team_totals(allowed: set[str]) -> set[int]:
+    """The prices a line may reach from what was given: a price of the sources times a figure given (a team: «12
+    comerciales × 69 € = 828 €»), and either of them as a year («9.936 € al año») (Toni, 2026-12-15: a demo's price line
+    with the team's total was dropped whole). Only from a price someone wrote: any other figure is one many pairs reach
+    («300 equipos» = 12 × 25), so it must have been said itself."""
+    prices = {int(n[len(_PRICE_MARK):]) for n in allowed if n.startswith(_PRICE_MARK) and n[len(_PRICE_MARK):].isdigit()}
+    factors = sorted({int(n) for n in allowed if n.isdigit() and 1 < int(n) < 10_000_000})[:_MAX_FACTORS]
+    totals = {price * factor for price in prices for factor in factors} | prices
+    return totals | {total * _YEAR for total in totals}
+
+
 def invented_numbers(line: Any, allowed: set[str]) -> list[str]:
-    """Numbers in a line the rep would say that no source and nothing said in the call contains: a figure, a count, an hour."""
-    return sorted(n for n in _DIGITS.findall(normalize(line)) if n not in allowed)
+    """Numbers in a line the rep would say that no source and nothing said in the call contains: a figure, a count, an hour.
+    A price that is a price of the sources times a figure given (or that as a year) is not invented: it is the sum the
+    rep would do out loud for the client's team."""
+    unknown = [n for n in _DIGITS.findall(normalize(line)) if n not in allowed]
+    if not unknown:
+        return []
+    totals = _team_totals(allowed)
+    worked_out: set[str] = set()
+    for figure in _PRICE.findall(str(line or "")):
+        parts = _DIGITS.findall(figure)
+        if int("".join(parts)) in totals:
+            worked_out.update(parts)
+    return sorted(n for n in unknown if n not in worked_out)
