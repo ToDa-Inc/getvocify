@@ -16,7 +16,7 @@ const LEAVE_MS = 2600;
 const THINKING_AFTER_MS = 400;
 
 export type SayKind = "answer" | "unknown" | "explore";
-const KIND_ICON: Record<SayKind, typeof Reply> = { answer: Reply, unknown: Info, explore: MessageCircleQuestion };
+export const KIND_ICON: Record<SayKind, typeof Reply> = { answer: Reply, unknown: Info, explore: MessageCircleQuestion };
 const KIND_TONE: Record<SayKind, string> = { answer: "text-beige", unknown: "text-warning", explore: "text-muted-foreground" };
 export const sayKind = (point: Pick<LivePoint, "kind" | "answer" | "fallback">): SayKind =>
   point.kind === "deepen" ? "explore" : !point.answer && point.fallback ? "unknown" : "answer";

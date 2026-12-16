@@ -14,7 +14,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VocifySpinner } from "@/components/ui/vocify-loader";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { LiveTranscript } from "@/features/recording/components";
-import { clockSeconds, pointSays, stepsView } from "@/lib/live-brain";
+import { clockSeconds, stepsView } from "@/lib/live-brain";
 import { THEME_TOKENS } from "@/lib/theme/tokens";
 import { cn } from "@/lib/utils";
 import type { DesktopMeeting } from "../DesktopMeetingProvider";
@@ -22,7 +22,8 @@ import { Elapsed } from "../Elapsed";
 import type { LiveBrain } from "../assist/useLiveBrain";
 import { clock, type LiveCopy } from "./copy";
 import { Dots } from "./PointCard";
-import { quoted, sayKind, SaySlot, SayTag } from "./SaySlot";
+import { OlderCards } from "./OlderCards";
+import { SaySlot } from "./SaySlot";
 import { StepsPane } from "./StepsPane";
 import type { LivePoint } from "./types";
 
@@ -192,7 +193,7 @@ export function CompactLiveView({
           </div>
           {pane ? (
             <Over title={pane === "recap" ? copy.bar.recap : pane === "older" ? copy.compact.older : copy.compact.contact} copy={copy} onClose={() => setPane(null)}>
-              {pane === "recap" ? <Recap recap={recap} copy={copy} /> : pane === "older" ? <Older points={brain.state.points as LivePoint[]} copy={copy} /> : <Contact contact={brain.contact} copy={copy} />}
+              {pane === "recap" ? <Recap recap={recap} copy={copy} /> : pane === "older" ? <OlderCards points={brain.state.points as LivePoint[]} copy={copy} /> : <Contact contact={brain.contact} copy={copy} />}
             </Over>
           ) : null}
         </div>
@@ -344,31 +345,6 @@ function BarAction({
       </TooltipTrigger>
       <TooltipContent side="top">{tip}</TooltipContent>
     </Tooltip>
-  );
-}
-
-/** The earlier answers, newest first: when each came, their words and what it said. */
-function Older({ points, copy }: { points: LivePoint[]; copy: LiveCopy }) {
-  const open = points.filter((point) => point.outcome === "open");
-  const current = open[open.length - 1] ?? null;
-  const past = points.filter((point) => point !== current).reverse();
-  return (
-    <div className="space-y-1.5 px-3 pb-4">
-      {past.map((point) => {
-        const kind = sayKind(point);
-        const at = typeof (point as { visible_t?: unknown }).visible_t === "number" ? (point as { visible_t: number }).visible_t : point.said_at;
-        return (
-          <div key={point.id} className="rounded-xl bg-secondary/40 px-3 py-2">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <SayTag kind={kind} label={copy.compact.kinds[kind]} />
-              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{clock(at)}</span>
-              {point.title ? <span className="min-w-0 truncate text-[11.5px] text-muted-foreground">{quoted(point.title)}</span> : null}
-            </div>
-            <p className="select-text pt-0.5 text-[13px] leading-snug text-foreground/85">{pointSays(point)}</p>
-          </div>
-        );
-      })}
-    </div>
   );
 }
 
