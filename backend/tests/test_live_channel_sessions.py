@@ -842,6 +842,25 @@ def test_voices_are_told_apart_whenever_there_is_a_call_side_and_the_model_is_th
     assert live.ChannelSessions(_FakeClient(), labels=["prospect", "rep"], language="multi", profile_languages=["es"], glossary=[], detect=False).voices is None
 
 
+def test_a_call_switched_to_a_meeting_tells_voices_apart_from_then_on(monkeypatch):
+    import asyncio
+
+    live, _, _ = _sessions(monkeypatch)
+    monkeypatch.setattr(live, "_voice_embedder", _AngleEmbedder())
+    sessions = live.ChannelSessions(_FakeClient(), labels=["prospect", "rep"], language="multi", profile_languages=["es"], glossary=[], detect=False, voices=False)
+    assert sessions.voices is None
+    asyncio.run(sessions._voices_on(True))
+    assert sessions.voices is not None
+    book = sessions.voices
+    asyncio.run(sessions._voices_on(True))
+    assert sessions.voices is book  # switching again keeps the voices heard so far
+    asyncio.run(sessions._voices_on(False))
+    assert sessions.voices is None
+    rep_only = live.ChannelSessions(_FakeClient(), labels=["rep"], language="multi", profile_languages=["es"], glossary=[], detect=False, voices=False)
+    asyncio.run(rep_only._voices_on(True))
+    assert rep_only.voices is None
+
+
 def test_each_final_of_the_call_side_is_followed_by_whose_voice_it_is_and_short_ones_say_nothing(monkeypatch):
     import asyncio
 

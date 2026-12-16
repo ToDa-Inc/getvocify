@@ -1270,6 +1270,8 @@ class ChannelSessions:
                 self.report.from_client(data)
             elif kind in ("VoiceMerge", "VoiceMove"):
                 await self._correct_voices(data)
+            elif kind == "Voices":
+                await self._voices_on(bool(data.get("on")))
             elif kind == "CloseStream":
                 return
 
@@ -1434,6 +1436,14 @@ class ChannelSessions:
         await self._send({"type": "Voice", "audio_channel": "prospect", "start": start, "voice": heard.voice, "sure": heard.sure})
         for earlier in heard.moved:
             await self._send({"type": "Voice", "audio_channel": "prospect", "start": earlier, "voice": heard.voice, "sure": True})
+
+    async def _voices_on(self, on: bool) -> None:
+        """The rep switched the call to a meeting (voices told apart from now on) or to a phone call (no longer)."""
+        async with self.voice_lock:
+            if not on:
+                self.voices = None
+            elif self.voices is None and "prospect" in self.buffers and voice_embedder().available():
+                self.voices = VoiceBook()
 
     async def _correct_voices(self, data: dict[str, Any]) -> None:
         """The rep merged two voices or moved a line to another, in the client: the call's voices learn from it."""

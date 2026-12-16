@@ -798,6 +798,13 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
     return Boolean(vocifyCallRef.current) || (draft?.channel ?? draft?.source?.kind ?? callSourceRef.current?.kind) === "call";
   }, []);
 
+  // The socket opened as a phone call or a meeting; a call that turns out to be a meeting (named after Record, or switched
+  // by the rep) has its voices told apart from then on, and the other way round.
+  const tellVoices = useCallback(() => {
+    const ws = wsRef.current;
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "Voices", on: !onPhoneCall() }));
+  }, [onPhoneCall]);
+
   const openSocket = useCallback(() => {
     // A new session times its audio from zero again: who spoke is timed from its first audio too.
     if (speakersRef.current) speakersRef.current = { timeline: new SpeakerTimeline(), clockAt: null };
@@ -2354,6 +2361,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
       if (!draft || !all || !byChannel(all.payload) || vocifyCallRef.current) return;
       if (!LIVE_CHANNELS.includes(kind) || callKind(draft) === kind) return;
       draft.channel = kind;
+      tellVoices();
       typeOptionsRef.current = optionsForCall();
       proposalRef.current.attempts = 0;
       proposalRef.current.lastConfident = false;
@@ -2363,7 +2371,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
       scheduleSave();
       if (!next.rep && !next.vocify) void guessCallType();
     },
-    [applyCallType, guessCallType, optionsForCall, scheduleSave],
+    [applyCallType, guessCallType, optionsForCall, scheduleSave, tellVoices],
   );
   useEffect(() => {
     const bridge = getDesktopBridge();
@@ -2426,8 +2434,9 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
         draftRef.current.source = source;
         setCallMode(assistCallMode(callKind(draftRef.current)));
       }
+      tellVoices();
     });
-  }, []);
+  }, [tellVoices]);
 
   // Leaving the dashboard mid-meeting (e.g. signing out) keeps the transcript on disk.
   useEffect(
