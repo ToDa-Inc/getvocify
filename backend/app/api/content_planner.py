@@ -26,7 +26,7 @@ router = APIRouter(prefix="/api/v1/content-planner", tags=["content-planner"])
 
 BUCKET = "content-planner"
 BOARD_PATH = "board.json"
-CODE_SHA256 = "3fb7f56c47c79d3bb496a203ef30743194ff77f58987906fc8dfef3761afe46d"
+CODE_SHA256 = "979bec6343451879225f090964309d0f3b7360c340d8464b4f992f8907e59382"
 MAX_CARDS = 500
 
 # One process serves the API, so this lock keeps two saves from reading the same board and losing one card.
