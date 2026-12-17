@@ -22,6 +22,13 @@ class FakeBucket:
     def upload(self, path, file, file_options):
         self.files[path] = file
 
+    def list(self, folder, options):
+        return [{"name": p.split("/", 1)[1]} for p in self.files if p.startswith(folder + "/")]
+
+    def remove(self, paths):
+        for p in paths:
+            self.files.pop(p, None)
+
 
 class FakeSupabase:
     def __init__(self):
@@ -86,3 +93,15 @@ def test_a_card_must_match_its_path_and_a_known_column(monkeypatch):
     assert client.put("/api/v1/content-planner/cards/a", json=card("b"), headers=CODE_HEADER).status_code == 400
     bad = card("a", status="archivado")
     assert client.put("/api/v1/content-planner/cards/a", json=bad, headers=CODE_HEADER).status_code == 422
+
+
+def test_a_save_never_reads_the_board_so_simultaneous_saves_keep_every_card(monkeypatch):
+    client, fake = make_client(monkeypatch)
+
+    def no_reads(path):
+        raise AssertionError("a save must not read other cards")
+
+    monkeypatch.setattr(FakeBucket, "download", lambda self, path: no_reads(path))
+    for cid in ("a", "b", "c"):
+        assert client.put(f"/api/v1/content-planner/cards/{cid}", json=card(cid), headers=CODE_HEADER).status_code == 200
+    assert sorted(fake.files) == ["cards/a.json", "cards/b.json", "cards/c.json"]

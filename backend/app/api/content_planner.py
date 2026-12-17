@@ -1,8 +1,8 @@
 """The team's short-form content board at getvocify.com/contenido: what to record, what is recorded, what is out.
 
-The whole board is one JSON file in a private bucket, read and written only through here, behind one code the
-team shares (only its SHA-256 lives in the code). The page saves one card at a time, so two people editing
-different cards never overwrite each other.
+Each card is its own JSON file in a private bucket, read and written only through here, behind one code the team
+shares (only its SHA-256 lives in the code). A save writes only its own card and never reads the board first, so
+two saves at the same moment (two people, or two API processes) can never drop each other's cards.
 """
 
 from __future__ import annotations
@@ -25,12 +25,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/content-planner", tags=["content-planner"])
 
 BUCKET = "content-planner"
-BOARD_PATH = "board.json"
+CARDS_DIR = "cards"
 CODE_SHA256 = "979bec6343451879225f090964309d0f3b7360c340d8464b4f992f8907e59382"
-MAX_CARDS = 500
-
-# One process serves the API, so this lock keeps two saves from reading the same board and losing one card.
-_board_lock = asyncio.Lock()
 
 
 class Card(BaseModel):
@@ -52,28 +48,28 @@ def require_code(x_planner_code: str = Header("", alias="X-Planner-Code")) -> No
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Wrong code")
 
 
-def _is_missing(exc: Exception) -> bool:
-    return str(getattr(exc, "status", "")) == "404" or getattr(exc, "code", "") in ("not_found", "NoSuchKey")
+def _card_path(card_id: str) -> str:
+    return f"{CARDS_DIR}/{card_id}.json"
 
 
 async def _read(supabase: Client) -> list[dict]:
+    bucket = supabase.storage.from_(BUCKET)
     try:
-        raw = await asyncio.to_thread(supabase.storage.from_(BUCKET).download, BOARD_PATH)
+        files = await asyncio.to_thread(bucket.list, CARDS_DIR, {"limit": 1000})
+        names = [f["name"] for f in files if f.get("name", "").endswith(".json")]
     except Exception as exc:
-        if _is_missing(exc):
-            return []
         logger.exception("Content board not read")
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Board not available") from exc
-    return json.loads(raw).get("cards", [])
 
+    async def one(name: str) -> dict | None:
+        # A card deleted between the listing and this read is simply not on the board.
+        try:
+            return json.loads(await asyncio.to_thread(bucket.download, f"{CARDS_DIR}/{name}"))
+        except Exception:
+            logger.warning("Content card %s not read", name)
+            return None
 
-async def _write(supabase: Client, cards: list[dict]) -> None:
-    await asyncio.to_thread(
-        supabase.storage.from_(BUCKET).upload,
-        path=BOARD_PATH,
-        file=json.dumps({"cards": cards}, ensure_ascii=False).encode("utf-8"),
-        file_options={"content-type": "application/json", "upsert": "true", "cache-control": "no-cache"},
-    )
+    return [c for c in await asyncio.gather(*(one(n) for n in names)) if c]
 
 
 @router.get("", dependencies=[Depends(require_code)])
@@ -85,19 +81,15 @@ async def get_board(supabase: Client = Depends(get_supabase)) -> dict:
 async def save_card(card_id: str, card: Card, supabase: Client = Depends(get_supabase)) -> Card:
     if card.id != card_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Card id does not match the path")
-    async with _board_lock:
-        cards = [c for c in await _read(supabase) if c.get("id") != card_id]
-        if len(cards) >= MAX_CARDS:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Board is full")
-        cards.append(card.model_dump())
-        await _write(supabase, cards)
+    await asyncio.to_thread(
+        supabase.storage.from_(BUCKET).upload,
+        path=_card_path(card_id),
+        file=json.dumps(card.model_dump(), ensure_ascii=False).encode("utf-8"),
+        file_options={"content-type": "application/json", "upsert": "true", "cache-control": "no-cache"},
+    )
     return card
 
 
 @router.delete("/cards/{card_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_code)])
 async def delete_card(card_id: str, supabase: Client = Depends(get_supabase)) -> None:
-    async with _board_lock:
-        cards = await _read(supabase)
-        kept = [c for c in cards if c.get("id") != card_id]
-        if len(kept) != len(cards):
-            await _write(supabase, kept)
+    await asyncio.to_thread(supabase.storage.from_(BUCKET).remove, [_card_path(card_id)])
