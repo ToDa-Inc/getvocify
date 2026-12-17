@@ -52,6 +52,7 @@ from app.api import (
     mcp_access,
     demo,
     desktop_diagnostics,
+    content_planner,
 )
 
 api_router = APIRouter()
@@ -110,5 +111,4 @@ api_router.include_router(handoffs.router)
 api_router.include_router(demo.router)
 api_router.include_router(mcp_access.router)
 api_router.include_router(mcp_access.oauth_router)
-
-
+api_router.include_router(content_planner.router)

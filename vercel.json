@@ -2,6 +2,8 @@
   "rewrites": [
     { "source": "/download/windows", "destination": "/api/download-windows" },
     { "source": "/download/mac", "destination": "/api/download-mac" },
+    { "source": "/contenido", "destination": "/contenido/index.html" },
+    { "source": "/contenido/", "destination": "/contenido/index.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

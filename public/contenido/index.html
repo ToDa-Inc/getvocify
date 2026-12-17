@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Contenido · Vocify</title>
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:hsl(40 33% 96%); --fg:hsl(30 10% 14%); --muted:hsl(30 6% 42%); --faint:hsl(30 6% 60%);
+  --card:#fff; --line:hsl(38 20% 85%); --sand:hsl(38 25% 91%); --col:hsl(38 28% 92%);
+  --beige:hsl(35 25% 35%); --ink:hsl(30 15% 8%); --red:hsl(4 60% 46%);
+  --c-ideas:hsl(220 10% 60%); --c-por-grabar:hsl(28 80% 52%); --c-grabado:hsl(205 60% 48%);
+  --c-editando:hsl(265 40% 56%); --c-publicado:hsl(145 45% 38%);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 "Geist",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+svg{display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+header{display:flex;align-items:center;gap:14px;padding:18px 24px 14px}
+header h1{font:400 30px/1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
+.sync{width:8px;height:8px;border-radius:50%;background:var(--c-publicado);transition:background .2s}
+.sync[data-s="saving"]{background:var(--c-por-grabar)}
+.sync[data-s="error"]{background:var(--red)}
+header .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;background:var(--ink);color:#fff;font-weight:500}
+.btn:hover{background:hsl(30 15% 18%)}
+.icon-btn{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+.icon-btn:hover{background:var(--sand);color:var(--fg)}
+
+.board{flex:1;display:flex;gap:14px;padding:4px 24px 24px;overflow-x:auto;align-items:flex-start;min-height:0}
+.col{flex:1 1 0;min-width:250px;background:var(--col);border-radius:14px;display:flex;flex-direction:column;max-height:100%;border:1px solid transparent}
+.col.over{border-color:var(--beige)}
+.col-h{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 14px;font-weight:600}
+.col-h i{width:8px;height:8px;border-radius:50%}
+.col-h .n{font:500 12px "Geist Mono",monospace;color:var(--faint)}
+.col-h .sp{flex:1}
+.list{display:flex;flex-direction:column;gap:8px;padding:2px 10px 12px;overflow-y:auto;min-height:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 12px 10px;cursor:pointer;text-align:left;width:100%;box-shadow:0 1px 0 hsl(30 10% 10%/.03)}
+.card:hover{border-color:hsl(38 18% 72%)}
+.card.drag{opacity:.4}
+.card h3{font-size:14px;font-weight:600;line-height:1.35}
+.card p{color:var(--muted);font-size:13px;margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .meta{display:flex;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;background:var(--sand);font:500 11.5px "Geist Mono",monospace;color:var(--beige)}
+.drop-line{height:3px;border-radius:2px;background:var(--beige);margin:-2px 0}
+
+.scrim{position:fixed;inset:0;background:hsl(30 10% 10%/.18);opacity:0;pointer-events:none;transition:opacity .18s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--card);box-shadow:-12px 0 40px hsl(30 10% 10%/.12);transform:translateX(102%);transition:transform .22s ease;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.d-top{display:flex;align-items:center;gap:8px;padding:14px 16px 6px 20px}
+.d-top select{height:32px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-weight:500}
+.d-top input{width:92px;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font:500 12.5px "Geist Mono",monospace}
+.d-top .sp{flex:1}
+.d-body{flex:1;overflow-y:auto;padding:6px 20px 28px}
+.d-title{width:100%;border:0;outline:0;resize:none;font:400 28px/1.15 "Instrument Serif",Georgia,serif;padding:8px 0 14px;background:none}
+.field{border-top:1px solid var(--line);padding:14px 0 6px}
+.field label{display:flex;align-items:center;gap:7px;font:500 11.5px "Geist Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--beige)}
+.field textarea{width:100%;border:0;outline:0;resize:none;background:none;padding:6px 0 4px;font-size:15px;line-height:1.6;min-height:28px}
+.field.hook textarea{font-size:17px;font-weight:500}
+textarea::placeholder,input::placeholder{color:var(--faint)}
+
+.gate{position:fixed;inset:0;background:var(--bg);display:none;place-items:center}
+.gate.on{display:grid}
+.gate form{display:flex;flex-direction:column;align-items:center;gap:14px}
+.gate h1{font:400 40px/1 "Instrument Serif",Georgia,serif}
+.gate .row{display:flex;gap:8px}
+.gate input{height:40px;width:220px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:#fff;font:500 15px "Geist Mono",monospace;letter-spacing:.04em}
+.gate input[aria-invalid="true"]{border-color:var(--red)}
+.gate .btn{height:40px}
+@media (max-width:640px){header{padding:14px 16px 10px}.board{padding:4px 16px 16px}.col{flex-basis:82vw}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Contenido</h1>
+  <span class="sync" id="sync" data-s="ok" role="status" aria-label="Guardado"></span>
+  <span class="sp"></span>
+  <button class="btn" id="add"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Idea</button>
+</header>
+
+<main class="board" id="board"></main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="d-top">
+    <select id="f-status" aria-label="Columna"></select>
+    <input id="f-duration" placeholder="45 s" aria-label="Duración">
+    <span class="sp"></span>
+    <button class="icon-btn" id="copy" title="Copiar guion" aria-label="Copiar guion"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg></button>
+    <button class="icon-btn" id="del" title="Borrar" aria-label="Borrar"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></svg></button>
+    <button class="icon-btn" id="close" title="Cerrar" aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+  </div>
+  <div class="d-body">
+    <textarea class="d-title" id="f-title" rows="1" placeholder="Título" aria-label="Título"></textarea>
+    <div class="field hook"><label for="f-hook">Hook</label><textarea id="f-hook" rows="1"></textarea></div>
+    <div class="field"><label for="f-body">Desarrollo</label><textarea id="f-body" rows="1"></textarea></div>
+    <div class="field"><label for="f-close">Cierre</label><textarea id="f-close" rows="1"></textarea></div>
+    <div class="field"><label for="f-notes">Notas</label><textarea id="f-notes" rows="1"></textarea></div>
+  </div>
+</aside>
+
+<div class="gate" id="gate">
+  <form id="gate-form">
+    <h1>Contenido</h1>
+    <div class="row">
+      <input id="code" autocomplete="off" spellcheck="false" placeholder="Código" aria-label="Código">
+      <button class="btn" type="submit" aria-label="Entrar"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+    </div>
+  </form>
+</div>
+
+<script>
+(() => {
+  const API = (location.hostname === "localhost" ? "http://localhost:8765" : "https://api.getvocify.com") + "/api/v1/content-planner";
+  const COLS = [
+    ["ideas", "Ideas"], ["por-grabar", "Por grabar"], ["grabado", "Grabado"],
+    ["editando", "Editando"], ["publicado", "Publicado"],
+  ];
+  const FIELDS = ["title", "duration", "hook", "body", "close", "notes"];
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+  let code = localStorage.getItem("vocify-content-code") || "";
+  let cards = [];
+  let openId = null;
+  const pending = new Map(); // id -> timer of a save not sent yet
+  let inFlight = 0;
+
+  // ---- API ----
+  async function call(method, path = "", body) {
+    const res = await fetch(API + path, {
+      method,
+      headers: { "X-Planner-Code": code, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      keepalive: true,
+    });
+    if (res.status === 401) { showGate(true); throw new Error("401"); }
+    if (!res.ok) throw new Error(String(res.status));
+    return res.status === 204 ? null : res.json();
+  }
+  function setSync(s) { const d = $("sync"); d.dataset.s = s; d.setAttribute("aria-label", { ok: "Guardado", saving: "Guardando", error: "Sin guardar" }[s]); }
+
+  async function load() {
+    const data = await call("GET");
+    const local = new Map(cards.map((c) => [c.id, c]));
+    // A card being edited or waiting to save keeps its local version.
+    cards = data.cards.map((c) => (c.id === openId || pending.has(c.id) ? local.get(c.id) || c : c));
+    for (const [id, c] of local) if ((id === openId || pending.has(id)) && !cards.some((x) => x.id === id)) cards.push(c);
+    render();
+  }
+
+  function save(card, delay = 600) {
+    card.updated_at = new Date().toISOString();
+    clearTimeout(pending.get(card.id));
+    setSync("saving");
+    pending.set(card.id, setTimeout(() => send(card), delay));
+  }
+  async function send(card) {
+    clearTimeout(pending.get(card.id));
+    pending.delete(card.id);
+    inFlight++;
+    try { await call("PUT", "/cards/" + card.id, card); if (--inFlight === 0 && !pending.size) setSync("ok"); }
+    catch { inFlight--; setSync("error"); }
+  }
+
+  // Sends every waiting save now: on closing a card and when the tab goes away.
+  function flush() { for (const id of [...pending.keys()]) { const c = cards.find((x) => x.id === id); if (c) send(c); } }
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+
+  // ---- Board ----
+  const byCol = (s) => cards.filter((c) => c.status === s).sort((a, b) => a.position - b.position);
+
+  function render() {
+    const board = $("board");
+    const scroll = board.scrollLeft;
+    board.replaceChildren();
+    for (const [key, name] of COLS) {
+      const col = el("section", "col"); col.dataset.status = key;
+      const h = el("div", "col-h");
+      const dot = el("i"); dot.style.background = `var(--c-${key})`;
+      const add = el("button", "icon-btn"); add.title = "Añadir"; add.setAttribute("aria-label", "Añadir en " + name);
+      add.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+      add.onclick = () => newCard(key);
+      const list = byCol(key);
+      h.append(dot, el("span", null, name), el("span", "n", String(list.length)), el("span", "sp"), add);
+      const ul = el("div", "list");
+      for (const c of list) ul.append(cardEl(c));
+      col.append(h, ul);
+      wireDrop(col, ul, key);
+      board.append(col);
+    }
+    board.scrollLeft = scroll;
+  }
+
+  function cardEl(c) {
+    const b = el("button", "card"); b.draggable = true; b.dataset.id = c.id;
+    b.append(el("h3", null, c.title || "Sin título"));
+    if (c.hook) b.append(el("p", null, c.hook));
+    if (c.duration) { const m = el("div", "meta"); m.append(el("span", "chip", c.duration)); b.append(m); }
+    b.onclick = () => openCard(c.id);
+    b.ondragstart = (e) => { e.dataTransfer.setData("text/plain", c.id); e.dataTransfer.effectAllowed = "move"; requestAnimationFrame(() => b.classList.add("drag")); };
+    b.ondragend = () => { b.classList.remove("drag"); document.querySelectorAll(".drop-line").forEach((n) => n.remove()); document.querySelectorAll(".col.over").forEach((n) => n.classList.remove("over")); };
+    return b;
+  }
+
+  function dropIndex(ul, y) {
+    const items = [...ul.querySelectorAll(".card:not(.drag)")];
+    const i = items.findIndex((n) => { const r = n.getBoundingClientRect(); return y < r.top + r.height / 2; });
+    return i === -1 ? items.length : i;
+  }
+
+  function wireDrop(col, ul, status) {
+    col.ondragover = (e) => {
+      e.preventDefault(); col.classList.add("over");
+      document.querySelectorAll(".drop-line").forEach((n) => n.remove());
+      const items = [...ul.querySelectorAll(".card:not(.drag)")];
+      const i = dropIndex(ul, e.clientY);
+      const line = el("div", "drop-line");
+      items[i] ? ul.insertBefore(line, items[i]) : ul.append(line);
+    };
+    col.ondragleave = (e) => { if (!col.contains(e.relatedTarget)) { col.classList.remove("over"); ul.querySelectorAll(".drop-line").forEach((n) => n.remove()); } };
+    col.ondrop = (e) => {
+      e.preventDefault();
+      const id = e.dataTransfer.getData("text/plain");
+      const card = cards.find((c) => c.id === id);
+      if (!card) return;
+      const others = byCol(status).filter((c) => c.id !== id);
+      const i = dropIndex(ul, e.clientY);
+      const before = others[i - 1], after = others[i];
+      card.position = before && after ? (before.position + after.position) / 2 : before ? before.position + 1 : after ? after.position - 1 : 0;
+      card.status = status;
+      save(card, 0);
+      render();
+    };
+  }
+
+  function newCard(status) {
+    const list = byCol(status);
+    const card = { id: crypto.randomUUID(), status, position: list.length ? list[list.length - 1].position + 1 : 0, title: "", duration: "", hook: "", body: "", close: "", notes: "", updated_at: "" };
+    cards.push(card);
+    save(card, 0);
+    render();
+    openCard(card.id);
+    $("f-title").focus();
+  }
+
+  // ---- Drawer ----
+  const sel = $("f-status");
+  for (const [key, name] of COLS) sel.append(new Option(name, key));
+
+  function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+
+  function openCard(id) {
+    const c = cards.find((x) => x.id === id); if (!c) return;
+    openId = id;
+    sel.value = c.status;
+    for (const f of FIELDS) $("f-" + f).value = c[f] || "";
+    $("drawer").classList.add("on"); $("drawer").setAttribute("aria-hidden", "false"); $("scrim").classList.add("on");
+    requestAnimationFrame(() => document.querySelectorAll(".drawer textarea").forEach(grow));
+  }
+  function closeCard() {
+    flush();
+    openId = null;
+    $("drawer").classList.remove("on"); $("drawer").setAttribute("aria-hidden", "true"); $("scrim").classList.remove("on");
+    render();
+  }
+  const current = () => cards.find((x) => x.id === openId);
+
+  for (const f of FIELDS) {
+    $("f-" + f).addEventListener("input", (e) => {
+      const c = current(); if (!c) return;
+      c[f] = e.target.value;
+      if (e.target.tagName === "TEXTAREA") grow(e.target);
+      save(c);
+    });
+  }
+  sel.onchange = () => {
+    const c = current(); if (!c) return;
+    const list = byCol(sel.value).filter((x) => x.id !== c.id);
+    c.status = sel.value; c.position = list.length ? list[list.length - 1].position + 1 : 0;
+    save(c, 0); render();
+  };
+  $("close").onclick = closeCard;
+  $("scrim").onclick = closeCard;
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && openId) closeCard(); });
+  $("del").onclick = async () => {
+    const c = current(); if (!c) return;
+    if (!confirm(`¿Borrar «${c.title || "Sin título"}»?`)) return;
+    clearTimeout(pending.get(c.id)); pending.delete(c.id);
+    cards = cards.filter((x) => x.id !== c.id);
+    closeCard();
+    setSync("saving");
+    try { await call("DELETE", "/cards/" + c.id); setSync("ok"); } catch { setSync("error"); }
+  };
+  $("copy").onclick = async () => {
+    const c = current(); if (!c) return;
+    const text = [c.title, c.hook, c.body, c.close].filter(Boolean).join("\n\n");
+    await navigator.clipboard.writeText(text);
+    const b = $("copy"); b.style.color = "var(--c-publicado)"; setTimeout(() => (b.style.color = ""), 900);
+  };
+  $("add").onclick = () => newCard("ideas");
+
+  // ---- Code gate ----
+  function showGate(on) { $("gate").classList.toggle("on", on); if (on) $("code").focus(); }
+  $("gate-form").onsubmit = async (e) => {
+    e.preventDefault();
+    code = $("code").value.trim();
+    try {
+      await load();
+      localStorage.setItem("vocify-content-code", code);
+      $("code").removeAttribute("aria-invalid");
+      showGate(false);
+    } catch { $("code").setAttribute("aria-invalid", "true"); }
+  };
+
+  // ---- Start, and pick up teammates' changes ----
+  if (!code) showGate(true);
+  else load().catch(() => setSync("error"));
+  const refresh = () => { if (code && !document.hidden && !$("gate").classList.contains("on")) load().then(() => { if (!pending.size && !inFlight) setSync("ok"); }).catch(() => {}); };
+  setInterval(refresh, 20000);
+  window.addEventListener("focus", refresh);
+})();
+</script>
+</body>
+</html>
