@@ -12,7 +12,7 @@ import hashlib
 import hmac
 import json
 import logging
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
@@ -38,6 +38,12 @@ class Card(BaseModel):
     hook: str = Field("", max_length=4000)
     body: str = Field("", max_length=12000)
     close: str = Field("", max_length=4000)
+    tags: list[Annotated[str, Field(max_length=40)]] = Field(default_factory=list, max_length=12)
+    premise: str = Field("", max_length=8000)
+    trigger: str = Field("", max_length=8000)
+    editing: str = Field("", max_length=8000)
+    application: str = Field("", max_length=8000)
+    sources: str = Field("", max_length=8000)
     notes: str = Field("", max_length=12000)
     updated_at: str = Field("", max_length=40)
 

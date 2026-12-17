@@ -105,3 +105,12 @@ def test_a_save_never_reads_the_board_so_simultaneous_saves_keep_every_card(monk
     for cid in ("a", "b", "c"):
         assert client.put(f"/api/v1/content-planner/cards/{cid}", json=card(cid), headers=CODE_HEADER).status_code == 200
     assert sorted(fake.files) == ["cards/a.json", "cards/b.json", "cards/c.json"]
+
+
+def test_the_notes_view_fields_come_back_as_saved(monkeypatch):
+    client, _ = make_client(monkeypatch)
+    full = card("a", tags=["Misterio", "Paradoja"], premise="P", trigger="T", editing="E", application="A", sources="S")
+    assert client.put("/api/v1/content-planner/cards/a", json=full, headers=CODE_HEADER).status_code == 200
+    saved = client.get("/api/v1/content-planner", headers=CODE_HEADER).json()["cards"][0]
+    assert {k: saved[k] for k in ("tags", "premise", "trigger", "editing", "application", "sources")} == {
+        "tags": ["Misterio", "Paradoja"], "premise": "P", "trigger": "T", "editing": "E", "application": "A", "sources": "S"}
