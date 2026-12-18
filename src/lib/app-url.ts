@@ -8,6 +8,8 @@ function resolveAppUrl(): string {
   if (typeof window !== "undefined") {
     const host = window.location.hostname.toLowerCase();
     if (host === "getvocify.com" || host === "www.getvocify.com") return "https://app.getvocify.com";
+    // Shark's site (formerly Vocify) has no app of its own yet: its sign-in and sign-up go to the same app.
+    if (host === "getshark.io" || host === "www.getshark.io") return "https://app.getvocify.com";
     return window.location.origin; // app subdomain or localhost
   }
   return "http://localhost:8080";
@@ -33,7 +35,20 @@ export const DEMO_BOOKING_URL =
 export function isLandingDomain(): boolean {
   if (typeof window === "undefined") return false;
   const host = window.location.hostname.toLowerCase();
-  return host === "getvocify.com" || host === "www.getvocify.com";
+  return host === "getvocify.com" || host === "www.getvocify.com" || isSharkDomain();
+}
+
+/** Whether we're on Shark's own domain (getshark.io), where the Shark landing is the home page. */
+export function isSharkDomain(): boolean {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname.toLowerCase();
+  return host === "getshark.io" || host === "www.getshark.io";
+}
+
+/** The Shark landing's address in a language: / and /en on getshark.io, /shark and /shark/en elsewhere. */
+export function sharkHomePath(lang: "ES" | "EN"): string {
+  const base = isSharkDomain() ? "" : "/shark";
+  return lang === "EN" ? `${base}/en` : base || "/";
 }
 
 /** Paths that are valid on the landing domain (no redirect to app) */
@@ -41,6 +56,7 @@ const LANDING_PATHS = [
   "/",
   "/en",
   "/shark",
+  "/shark/en",
   "/privacy",
   "/about",
   "/blog",

@@ -62,7 +62,7 @@ import { LanguageProvider } from "@/lib/i18n";
 import { AuthProvider, useAuth } from "@/features/auth";
 import { Navigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
-import { isLandingDomain, isLandingPath, APP_URL } from "@/lib/app-url";
+import { isLandingDomain, isLandingPath, isSharkDomain, APP_URL } from "@/lib/app-url";
 import { sessionGateView } from "@/lib/auth-session";
 import { VocifyLoader } from "@/components/ui/vocify-loader";
 
@@ -140,6 +140,8 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
 // The Shark landing (/shark), loaded only when visited so / keeps its bundle.
 const SharkLandingPage = lazy(() => import("./pages/SharkLandingPage"));
+const sharkPage = <Suspense fallback={null}><SharkLandingPage /></Suspense>;
+
 
 // Development only: every state of the playbook assistant screens with made-up data (no login). The condition is a
 // build-time constant, so the page is not part of the production bundle.
@@ -167,7 +169,7 @@ const App = () => (
         <BrowserRouter>
           <LandingDomainRedirect />
           <Routes>
-            <Route path="/" element={<Index />} />
+            <Route path="/" element={isSharkDomain() ? sharkPage : <Index />} />
             {PlaybookAssistantPreview ? (
               <Route path="/__preview/playbook-assistant" element={<Suspense fallback={null}><PlaybookAssistantPreview /></Suspense>} />
             ) : null}
@@ -177,8 +179,9 @@ const App = () => (
             {CoachingCallPreview ? (
               <Route path="/__preview/coaching-call" element={<Suspense fallback={null}><CoachingCallPreview /></Suspense>} />
             ) : null}
-            <Route path="/en" element={<Index />} />
-            <Route path="/shark" element={<Suspense fallback={null}><SharkLandingPage /></Suspense>} />
+            <Route path="/en" element={isSharkDomain() ? sharkPage : <Index />} />
+            <Route path="/shark" element={sharkPage} />
+            <Route path="/shark/en" element={sharkPage} />
             <Route path="/mcp" element={<McpPage />} />
             <Route path="/download" element={<DownloadPage />} />
             <Route path="/teams/sdrs" element={<RoleLandingPage role="sdr" />} />

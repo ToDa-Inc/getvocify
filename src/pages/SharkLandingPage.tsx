@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import FAQSection from "@/components/landing/FAQSection";
 import FoundersSection from "@/components/landing/FoundersSection";
 import SharkFooter from "@/components/landing/SharkFooter";
@@ -10,7 +10,9 @@ import SharkProblem from "@/components/landing/SharkProblem";
 import TeamsSection from "@/components/landing/TeamsSection";
 import WhereItFalls from "@/components/landing/WhereItFalls";
 import "@/components/landing/brand-shark.css";
-import { LanguageContext, useLanguage } from "@/lib/i18n";
+import { LanguageContext, useLanguage, type Language } from "@/lib/i18n";
+import { sharkHomePath } from "@/lib/app-url";
+import { htmlLang, writeStoredAppLanguage } from "@/lib/app-language";
 import { sharkTranslations } from "@/lib/i18n-shark";
 
 /**
@@ -20,12 +22,30 @@ import { sharkTranslations } from "@/lib/i18n-shark";
  */
 const SharkLandingPage = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const app = useLanguage();
-  const value = useMemo(() => ({ ...app, t: sharkTranslations[app.language] }), [app]);
+  // The address says the language, so an English link stays English: /en and /shark/en are English, the rest Spanish.
+  const language: Language = location.pathname === "/en" || location.pathname.startsWith("/shark/en") ? "EN" : "ES";
+  const value = useMemo(
+    () => ({
+      ...app,
+      language,
+      t: sharkTranslations[language],
+      setLanguage: (next: Language) => {
+        writeStoredAppLanguage(next);
+        navigate(sharkHomePath(next) + location.hash);
+      },
+    }),
+    [app, language, navigate, location.hash],
+  );
+
+  useEffect(() => {
+    document.documentElement.lang = htmlLang(language);
+    document.title = language === "EN" ? "Shark · An unfair advantage in every sale" : "Shark · Una ventaja injusta en cada venta";
+  }, [language]);
 
   useEffect(() => {
     const previous = document.title;
-    document.title = "Shark · Una ventaja injusta en cada venta";
     // Pulling past the top (the rubber-band bounce on Mac and iPhone) showed the page's cream background as a white
     // band above the dark hero. On this page the canvas is charcoal, and the bounce is turned off.
     const root = document.documentElement;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarChart3, Briefcase, Building, CalendarClock, CheckCheck, ChevronDown, Database, Headphones, Car, Menu, Phone, type LucideIcon } from "lucide-react";
-import { APP_URL, DEMO_BOOKING_URL } from "@/lib/app-url";
+import { APP_URL, DEMO_BOOKING_URL, sharkHomePath } from "@/lib/app-url";
 import SharkLogo from "./shark/SharkLogo";
 import { motion } from "framer-motion";
 import { useLanguage } from "@/lib/i18n";
@@ -15,8 +15,8 @@ const SharkHeader = () => {
   const { language, setLanguage, t } = useLanguage();
   const [isOverDark, setIsOverDark] = useState(false);
 
-  // The Shark page lives at /shark in both languages; the language is a setting, not a path.
-  const home = "/shark";
+  // The Shark landing's address in this language: / or /en on getshark.io, /shark or /shark/en elsewhere.
+  const home = sharkHomePath(language);
   const [openMenu, setOpenMenu] = useState<"product" | "teams" | null>(null);
 
   const menus: { id: "product" | "teams"; label: string; items: { icon: LucideIcon; href: string; title: string; desc: string }[] }[] = [

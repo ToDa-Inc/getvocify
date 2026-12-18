@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { DEMO_BOOKING_URL } from "@/lib/app-url";
+import { DEMO_BOOKING_URL, sharkHomePath } from "@/lib/app-url";
 import SharkLogo from "./shark/SharkLogo";
 import { useLanguage } from "@/lib/i18n";
 import { ROLE_PATHS } from "@/lib/landing-roles";
@@ -7,8 +7,8 @@ import { ROLE_PATHS } from "@/lib/landing-roles";
 const SharkFooter = () => {
   const { language, t } = useLanguage();
   const f = t.footer;
-  // The Shark page lives at /shark in both languages; the language is a setting, not a path.
-  const home = "/shark";
+  // The Shark landing's address in this language: / or /en on getshark.io, /shark or /shark/en elsewhere.
+  const home = sharkHomePath(language);
 
   return (
     <footer className="py-24 bg-background border-t border-border/50">
