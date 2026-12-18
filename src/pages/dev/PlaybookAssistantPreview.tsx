@@ -109,8 +109,8 @@ const PROPOSALS: ModelProposal[] = [
     id: "p1",
     kind: "step_example",
     step_index: 1,
-    text: "Hola Marcos, soy Dani de Vocify, ¿tienes un minuto?",
-    excerpt: [{ speaker: "rep", text: "Hola Marcos, soy Dani de Vocify, ¿tienes un minuto?" }],
+    text: "Hola Marcos, soy Dani de Shark, ¿tienes un minuto?",
+    excerpt: [{ speaker: "rep", text: "Hola Marcos, soy Dani de Shark, ¿tienes un minuto?" }],
   },
   {
     id: "p2",
@@ -195,7 +195,7 @@ const GROUPS: QueueGroup[] = [
   {
     answer_key: "objection:price", sales_motion_key: "discovery", failing: 4, total: 7,
     marks: ["success", "unused", "failed", "success", "unused", "failed", "unused"], stats: SUCCESS,
-    answer: { category: "price", label: null, guidance: "Pregunta cuánto tiempo pierden hoy apuntando a mano y compara con lo que cuesta Vocify al mes." },
+    answer: { category: "price", label: null, guidance: "Pregunta cuánto tiempo pierden hoy apuntando a mano y compara con lo que cuesta Shark al mes." },
     moments: [
       moment("m1", "unused", "Me parece caro para lo que hacéis.", "Pregunta cuánto tiempo pierden hoy apuntando a mano.", "Es que el precio incluye todo el soporte y las actualizaciones."),
       moment("m2", "failed", "Con lo que cuesta no nos sale a cuenta ahora mismo.", "Compara con lo que pierden al mes en leads sin atender.", "Lo comparamos con lo que pierden al mes en leads sin atender, ¿te parece?"),
@@ -248,7 +248,7 @@ function Home({ types = HOME_TYPES, areas = HOME_AREAS }: { types?: HomeType[]; 
 const SCENARIOS: { id: string; label: string; render: () => ReactNode }[] = [
   { id: "home-empty", label: "Inicio, primera vez", render: () => <Home types={[]} areas={HOME_AREAS.map((a) => ({ ...a, filled: false }))} /> },
   { id: "home-filled", label: "Inicio, con todo", render: () => <Home /> },
-  { id: "hub-fresh", label: "Portada, primera vez", render: () => <Hub line="Vocify te hace unas preguntas para completar el playbook. Son unos 10 minutos." primary="Responder lo que falta" /> },
+  { id: "hub-fresh", label: "Portada, primera vez", render: () => <Hub line="Shark te hace unas preguntas para completar el playbook. Son unos 10 minutos." primary="Responder lo que falta" /> },
   { id: "hub-open", label: "Portada, preguntas pendientes", render: () => <Hub line="Tienes 6 preguntas por responder." primary="Continuar" /> },
   { id: "hub-queue", label: "Portada, respuestas por mirar", render: () => <Hub view={null} views={["assistant", "trial", "improve"]} line="3 respuestas necesitan que las mires." primary="Ver las mejoras" /> },
   { id: "hub-views", label: "Portada, con vistas", render: () => <Hub view="assistant" views={["assistant", "trial", "improve"]} line="Tienes 6 preguntas por responder." primary="Continuar" /> },

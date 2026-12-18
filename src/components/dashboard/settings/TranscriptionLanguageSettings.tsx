@@ -71,7 +71,7 @@ export const TranscriptionLanguageSettings = () => {
       <SettingsRow
         icon={Globe}
         title="Also spoken on calls"
-        description="On a live call Vocify hears which language each side speaks and switches to it."
+        description="On a live call Shark hears which language each side speaks and switches to it."
         below={
           <div className="flex flex-wrap gap-2">
             {OPTIONS.filter((opt) => opt.code !== primary).map((opt) => (

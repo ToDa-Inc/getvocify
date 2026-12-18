@@ -84,7 +84,7 @@ const Footer = () => {
 
         <div className="pt-12 border-t border-border/50 flex flex-col md:flex-row items-center justify-between gap-6">
           <p className="text-xs text-muted-foreground/70">
-            © {new Date().getFullYear()} Vocify. {f.rights}
+            © {new Date().getFullYear()} Shark, {language === "EN" ? "formerly Vocify" : "antes Vocify"}. {f.rights}
           </p>
           <p className="text-xs text-muted-foreground/70">
             <span className="text-beige mx-1">♥</span> {f.madeFor}

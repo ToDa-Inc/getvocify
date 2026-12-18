@@ -100,7 +100,7 @@ const RecordPage = () => {
         <p className={THEME_TOKENS.typography.body}>
           {inDesktopApp
             ? "Record a meeting with mic and system audio, or import a transcript."
-            : "Record a voice memo or import a meeting transcript. For Zoom, Meet, or Teams system audio (Granola-style, no meeting bot), use the Vocify Mac app."}
+            : "Record a voice memo or import a meeting transcript. For Zoom, Meet, or Teams system audio (Granola-style, no meeting bot), use the Shark Mac app."}
         </p>
       </div>
 

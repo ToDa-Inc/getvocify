@@ -250,7 +250,7 @@ export const PipedriveConfiguration = ({ onSaved, readOnly = false }: PipedriveC
         />
       </SettingsSection>
 
-      <SettingsSection label="What Vocify creates">
+      <SettingsSection label="What Shark creates">
         <SettingsRow icon={UserPlus} title="People" description="When none matches, from a name. Email or phone alone is not enough.">
           <Switch
             aria-label="Create people"
@@ -349,8 +349,8 @@ export const PipedriveConfiguration = ({ onSaved, readOnly = false }: PipedriveC
                 {(!data?.saved || !data.config.default_stage_id) && (
                   <p className="text-xs text-warning">
                     {config.default_stage_id
-                      ? "Saving this stage. Until then Vocify cannot create deals in Pipedrive."
-                      : "Pick a stage: until then Vocify cannot create deals in Pipedrive."}
+                      ? "Saving this stage. Until then Shark cannot create deals in Pipedrive."
+                      : "Pick a stage: until then Shark cannot create deals in Pipedrive."}
                   </p>
                 )}
               </div>
@@ -385,7 +385,7 @@ export const PipedriveConfiguration = ({ onSaved, readOnly = false }: PipedriveC
         </DealsRow>
       </SettingsSection>
 
-      <SettingsSection label="What Vocify writes">
+      <SettingsSection label="What Shark writes">
         <CallNoteRows disabled={readOnly} />
         {OBJECT_TABS.map((tab) => (
           <FieldsRow

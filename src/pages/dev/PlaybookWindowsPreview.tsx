@@ -49,7 +49,7 @@ function install() {
       return json({ knowledge: db.knowledge, updated_at: db.updated, sections: [], filled: [key], summary: "" });
     }
     if (url.includes("/playbooks/company/fill")) {
-      db.knowledge = { notes: "Vocify es una plataforma de IA para equipos de ventas.", pricing: "Desde 49 € al mes por usuario.", icp: "Equipos de 5 a 50 comerciales.", competitors: [{ name: "Gong", how_to_talk: "más caro y sin ayuda en directo" }] };
+      db.knowledge = { notes: "Shark es una plataforma de IA para equipos de ventas.", pricing: "Desde 49 € al mes por usuario.", icp: "Equipos de 5 a 50 comerciales.", competitors: [{ name: "Gong", how_to_talk: "más caro y sin ayuda en directo" }] };
       db.updated = new Date().toISOString();
       return json({ knowledge: db.knowledge, updated_at: db.updated, sections: [], filled: ["notes"], summary: "" });
     }

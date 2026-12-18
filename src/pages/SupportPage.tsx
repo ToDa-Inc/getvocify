@@ -8,7 +8,7 @@ const SupportPage = () => {
       <main className="max-w-4xl mx-auto px-6 py-24">
         <h1 className="text-4xl font-black mb-4 tracking-tight">Support</h1>
         <p className="text-muted-foreground mb-12">
-          Need help with Vocify or your HubSpot connection? We're here for you.
+          Need help with Shark or your HubSpot connection? We're here for you.
         </p>
 
         <div className="prose prose-slate max-w-none space-y-12">
@@ -27,20 +27,20 @@ const SupportPage = () => {
             <h2 className="text-2xl font-bold mb-4">Common questions</h2>
             <div className="space-y-6">
               <div>
-                <h3 className="font-bold text-foreground mb-1">¿Cómo conecto Vocify con HubSpot?</h3>
+                <h3 className="font-bold text-foreground mb-1">¿Cómo conecto Shark con HubSpot?</h3>
                 <p className="text-muted-foreground">
-                  In Vocify, open Settings → CRM, click Connect on the HubSpot row, then
-                  authorize Vocify on HubSpot&apos;s permission screen. Full steps:{" "}
+                  In Shark, open Settings → CRM, click Connect on the HubSpot row, then
+                  authorize Shark on HubSpot&apos;s permission screen. Full steps:{" "}
                   <a href="/docs#install" className="text-beige font-semibold hover:underline">
-                    Vocify setup guide for HubSpot
+                    Shark setup guide for HubSpot
                   </a>
                   .
                 </p>
               </div>
               <div>
-                <h3 className="font-bold text-foreground mb-1">¿Qué datos de HubSpot usa Vocify?</h3>
+                <h3 className="font-bold text-foreground mb-1">¿Qué datos de HubSpot usa Shark?</h3>
                 <p className="text-muted-foreground">
-                  Vocify reads and updates HubSpot contacts, companies, deals, and line
+                  Shark reads and updates HubSpot contacts, companies, deals, and line
                   items you allow, reads owners, and can create notes, tasks, and Call
                   activities from a memo or dialer call. We do not sell that data.
                 </p>
@@ -48,9 +48,9 @@ const SupportPage = () => {
               <div>
                 <h3 className="font-bold text-foreground mb-1">¿Cómo desconecto la integración?</h3>
                 <p className="text-muted-foreground">
-                  In Vocify: Settings → CRM → disconnect HubSpot (this clears field
+                  In Shark: Settings → CRM → disconnect HubSpot (this clears field
                   mapping). In HubSpot: Settings → Integrations → Connected Apps →
-                  Vocify → Uninstall. Details:{" "}
+                  Shark → Uninstall. Details:{" "}
                   <a href="/docs#disconnect" className="text-beige font-semibold hover:underline">
                     disconnect and uninstall
                   </a>

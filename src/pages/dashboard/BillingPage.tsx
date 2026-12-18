@@ -205,7 +205,7 @@ const BillingPage = () => {
         </p>
         <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
           Plans are per workspace, not per seat. Invite and remove people on Team.
-          Each person has their own login. Vocify sets the seat cap — it does not change when you switch Starter or Pro.
+          Each person has their own login. Shark sets the seat cap — it does not change when you switch Starter or Pro.
         </p>
         <Link
           to="/dashboard/settings/team"
@@ -218,7 +218,7 @@ const BillingPage = () => {
       {!data.configured && (
         <div className={`${THEME_TOKENS.cards.base} ${THEME_TOKENS.radius.card} p-5`}>
           <p className="text-sm text-muted-foreground">
-            Billing is not live on this environment yet. A Vocify admin can still unlock the workspace.
+            Billing is not live on this environment yet. A Shark admin can still unlock the workspace.
           </p>
         </div>
       )}

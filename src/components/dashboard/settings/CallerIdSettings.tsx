@@ -247,7 +247,7 @@ export const CallerIdSettings = () => {
       <div>
         <h3 className={THEME_TOKENS.typography.sectionTitle}>Caller ID</h3>
         <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">
-          The number people see when you call from Vocify. Verify it once, then dial from the
+          The number people see when you call from Shark. Verify it once, then dial from the
           extension.
         </p>
       </div>
@@ -260,7 +260,7 @@ export const CallerIdSettings = () => {
 
       {config?.enabled && config.hubspotLogging === false && (
         <p className="text-xs text-muted-foreground">
-          Calls stay in Vocify until CRM call logging is configured.
+          Calls stay in Shark until CRM call logging is configured.
         </p>
       )}
 

@@ -311,7 +311,7 @@ export const HubSpotConfiguration = ({ onSaved, readOnly = false }: HubSpotConfi
         />
       </SettingsSection>
 
-      <SettingsSection label="What Vocify creates">
+      <SettingsSection label="What Shark creates">
         <SettingsRow icon={UserPlus} title="Contacts" description="When none matches, from the name or email">
           <Switch
             aria-label="Create contacts"
@@ -469,7 +469,7 @@ export const HubSpotConfiguration = ({ onSaved, readOnly = false }: HubSpotConfi
         </div>
       )}
 
-      <SettingsSection label="What Vocify writes">
+      <SettingsSection label="What Shark writes">
         <CallNoteRows disabled={readOnly} />
         {OBJECT_TABS.map((tab) => (
           <FieldsRow

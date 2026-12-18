@@ -63,8 +63,8 @@ const SystemSection = () => {
         <h3 className={THEME_TOKENS.typography.sectionTitle}>Permissions</h3>
         <p className="text-xs text-muted-foreground mt-1 mb-5">
           {isMac
-            ? "What macOS lets Vocify use on this Mac. Without them, Vocify records silence."
-            : "What Windows lets Vocify use on this computer. Without the microphone, Vocify records silence."}
+            ? "What macOS lets Shark use on this Mac. Without them, Shark records silence."
+            : "What Windows lets Shark use on this computer. Without the microphone, Shark records silence."}
         </p>
         <div className="max-w-xl">
           <DesktopPermissionRows
@@ -82,7 +82,7 @@ const SystemSection = () => {
           <div>
             <h3 className={THEME_TOKENS.typography.sectionTitle}>Audio check</h3>
             <p className="text-xs text-muted-foreground mt-1">
-              Say something, and play a video so Vocify hears the computer's sound. Nothing is recorded.
+              Say something, and play a video so Shark hears the computer's sound. Nothing is recorded.
             </p>
           </div>
           <Button
@@ -119,14 +119,14 @@ const SystemSection = () => {
           <div className="flex items-start justify-between gap-6">
             <div className="min-w-0">
               <h3 className={THEME_TOKENS.typography.sectionTitle}>Updates</h3>
-              <p className="text-xs text-muted-foreground mt-1">Vocify {updates.status.version}</p>
+              <p className="text-xs text-muted-foreground mt-1">Shark {updates.status.version}</p>
               <p
                 className={cn("text-sm mt-3", updates.status.state === "failed" ? "text-warning" : "text-foreground")}
                 role="status"
                 aria-live="polite"
               >
                 {updates.mustWait && updates.status.state === "ready"
-                  ? `Vocify restarts into ${updates.status.next} when the recording ends.`
+                  ? `Shark restarts into ${updates.status.next} when the recording ends.`
                   : updateLine(updates.status)}
               </p>
             </div>
@@ -157,7 +157,7 @@ const SystemSection = () => {
 function updateLine(status: DesktopUpdateStatus): string {
   switch (status.state) {
     case "unavailable":
-      return "This copy of Vocify doesn't update itself.";
+      return "This copy of Shark doesn't update itself.";
     case "idle":
     case "checking":
       return "Checking for updates…";
@@ -166,7 +166,7 @@ function updateLine(status: DesktopUpdateStatus): string {
     case "downloading":
       return `Downloading ${status.next}…`;
     case "ready":
-      return `${status.next} is ready. Restart now, or it installs the next time you quit Vocify.`;
+      return `${status.next} is ready. Restart now, or it installs the next time you quit Shark.`;
     case "failed": {
       const reason = status.reason.split("\n")[0].slice(0, 140);
       return `Couldn't check for updates: ${reason}`;

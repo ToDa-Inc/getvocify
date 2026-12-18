@@ -653,7 +653,7 @@ class CompanyService:
             inviter_name = self._display_name_for(invited_by) if invited_by else None
             email_sent = await self._send_invite_email(
                 to=email_norm,
-                company_name=company.get("name") or "Vocify",
+                company_name=company.get("name") or "Shark",
                 invite_url=invite_url,
                 sales_role=sales_role,
                 inviter_name=inviter_name,
@@ -688,7 +688,7 @@ class CompanyService:
         invite_url = f"{settings.FRONTEND_URL.rstrip('/')}/invite/{raw_token}"
         email_sent = await self._send_invite_email(
             to=str(invite["email"]),
-            company_name=company.get("name") or "Vocify",
+            company_name=company.get("name") or "Shark",
             invite_url=invite_url,
             sales_role=invite.get("sales_role"),
         )
@@ -735,9 +735,9 @@ class CompanyService:
         try:
             await client.send_email(
                 to=to,
-                subject=f"Invitation to join {company_name} on Vocify",
+                subject=f"Invitation to join {company_name} on Shark",
                 html=html,
-                from_email=get_resend_from_email("Vocify"),
+                from_email=get_resend_from_email("Shark"),
             )
             return True
         except ResendClientError as exc:
@@ -984,9 +984,9 @@ class CompanyService:
         try:
             await client.send_email(
                 to=email,
-                subject=f"Removed from {company_name} on Vocify",
+                subject=f"Removed from {company_name} on Shark",
                 html=build_removed_email_html(company_name=company_name),
-                from_email=get_resend_from_email("Vocify"),
+                from_email=get_resend_from_email("Shark"),
             )
         except ResendClientError as exc:
             logger.warning("Removed notification failed: %s", exc)
@@ -1199,9 +1199,9 @@ class CompanyService:
         try:
             await client.send_email(
                 to=normalize_email(email),
-                subject="Reset your Vocify password",
+                subject="Reset your Shark password",
                 html=html,
-                from_email=get_resend_from_email("Vocify"),
+                from_email=get_resend_from_email("Shark"),
             )
         except ResendClientError as exc:
             logger.warning("Password reset email failed: %s", exc)
@@ -1240,9 +1240,9 @@ class CompanyService:
         try:
             await client.send_email(
                 to=email,
-                subject="Your Vocify password was changed",
+                subject="Your Shark password was changed",
                 html=build_password_changed_email_html(),
-                from_email=get_resend_from_email("Vocify"),
+                from_email=get_resend_from_email("Shark"),
             )
         except ResendClientError as exc:
             logger.warning("Password changed email failed: %s", exc)

@@ -177,7 +177,7 @@ export function VoiceEnrollmentPanel({
           onChange={(e) => setConsent(e.target.checked)}
         />
         <span>
-          Consiento que Vocify cree una representación de mi voz a partir de esta
+          Consiento que Shark cree una representación de mi voz a partir de esta
           grabación para distinguirla en llamadas en vivo. Puedo eliminarla cuando quiera.
         </span>
       </label>

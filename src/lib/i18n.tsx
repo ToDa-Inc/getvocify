@@ -61,8 +61,8 @@ const translations = {
       trust3: "EU-hosted data",
     },
     demo: {
-      title: "Vocify in 50 seconds",
-      subtitle: "See how Vocify turns a voice memo into structured CRM updates.",
+      title: "Shark in 50 seconds",
+      subtitle: "See how Shark turns a voice memo into structured CRM updates.",
     },
     integrations: {
       title: "Connects with the CRM and tools you already use",
@@ -72,13 +72,13 @@ const translations = {
       label: "The question",
       title1: "How much more would you sell if everyone spoke",
       title2: "like your best rep?",
-      body: "Your best rep has no secret gift. They run the playbook better than anyone else. Vocify puts that playbook in every rep's head, in every conversation.",
+      body: "Your best rep has no secret gift. They run the playbook better than anyone else. Shark puts that playbook in every rep's head, in every conversation.",
     },
     chapters: {
       label: "How it works",
       title1: "Before, during and after",
       title2: "every conversation.",
-      subtitle: "Vocify works in the three moments that decide whether a deal moves forward.",
+      subtitle: "Shark works in the three moments that decide whether a deal moves forward.",
       sample: "Sample data",
       before: {
         tab: "Before",
@@ -99,7 +99,7 @@ const translations = {
         eyebrow: "During the conversation",
         title1: "Hard questions,",
         title2: "answered live.",
-        desc: "Objections, product questions and your playbook steps, one glance away while you talk. Technical sale? Vocify knows your product and your context.",
+        desc: "Objections, product questions and your playbook steps, one glance away while you talk. Technical sale? Shark knows your product and your context.",
         said: "This looks expensive compared with what we use today.",
         objection: "Objection · price",
         answerTitle: "Suggested answer",
@@ -127,7 +127,7 @@ const translations = {
       label: "Coaching",
       title1: "See why your sales drop,",
       title2: "when and how.",
-      subtitle: "Playbook adherence is the metric that moves your close rate directly. Vocify measures it on every conversation and shows you where to correct.",
+      subtitle: "Playbook adherence is the metric that moves your close rate directly. Shark measures it on every conversation and shows you where to correct.",
       points: [
         "Which playbook step each rep skips",
         "At what point in the conversation the deal slips",
@@ -152,11 +152,11 @@ const translations = {
       label: "Capture",
       title1: "Every interaction captured,",
       title2: "no bots in the room.",
-      subtitle: "Nobody strange joins your conversations. Vocify records what you say from your computer and your phone, and understands it.",
+      subtitle: "Nobody strange joins your conversations. Shark records what you say from your computer and your phone, and understands it.",
       cube: { title: "Every interaction", desc: "Calls, meetings, field visits and WhatsApp. Nothing goes uncaptured.", faces: ["Calls", "Meetings", "Phone", "WhatsApp", "Visits", "Computer"] },
       cards: [
-        { title: "No bots, on any device", desc: "Vocify records from your computer, with no awkward guests in your meeting. Calls you make from your phone are recorded too, even when your dialer won't allow a personal number." },
-        { title: "Technical products", desc: "Vocify knows your product and your context, so answers come from your material, not generic advice." },
+        { title: "No bots, on any device", desc: "Shark records from your computer, with no awkward guests in your meeting. Calls you make from your phone are recorded too, even when your dialer won't allow a personal number." },
+        { title: "Technical products", desc: "Shark knows your product and your context, so answers come from your material, not generic advice." },
         { title: "Reps in the field", desc: "Teams on the road update the CRM and fill in the data with a WhatsApp bot." },
       ],
       languages: "100+ languages",
@@ -166,7 +166,7 @@ const translations = {
       label: "Teams",
       title1: "Built for every",
       title2: "sales role.",
-      subtitle: "SDRs, AEs, managers, reps in the field and RevOps. Vocify fits how each one works.",
+      subtitle: "SDRs, AEs, managers, reps in the field and RevOps. Shark fits how each one works.",
       cards: [
         "Context before you dial, help with objections and no admin between one contact and the next.",
         "Discovery without gaps, technical answers from your own material and all the follow-up done when you finish.",
@@ -189,7 +189,7 @@ const translations = {
       items: [
         { q: "Does this work with my CRM?", a: "Yes. We support HubSpot, Salesforce, and Pipedrive today. More integrations coming soon." },
         { q: "How accurate is the AI?", a: "85-90% accuracy out of the box. You always review before it updates your CRM." },
-        { q: "What if I speak Spanish/French/German?", a: "Vocify transcribes in more than 100 languages, including Spanish, Catalan, Portuguese, Italian and French." },
+        { q: "What if I speak Spanish/French/German?", a: "Shark transcribes in more than 100 languages, including Spanish, Catalan, Portuguese, Italian and French." },
         { q: "Is my data secure?", a: "Yes. GDPR compliant. Data stored in EU. Encrypted in transit and at rest." },
         { q: "Can I edit before it updates my CRM?", a: "Absolutely. You review and approve every update." }
       ]
@@ -257,8 +257,8 @@ const translations = {
       trust3: "Datos alojados en la UE",
     },
     demo: {
-      title: "Vocify en 50 segundos",
-      subtitle: "Mira cómo Vocify convierte una nota de voz en datos estructurados en tu CRM.",
+      title: "Shark en 50 segundos",
+      subtitle: "Mira cómo Shark convierte una nota de voz en datos estructurados en tu CRM.",
     },
     integrations: {
       title: "Se conecta con el CRM y las herramientas que ya usas",
@@ -268,13 +268,13 @@ const translations = {
       label: "La pregunta",
       title1: "¿Cuánto venderías si todos hablaran",
       title2: "como tu mejor comercial?",
-      body: "Tu mejor comercial no tiene un don secreto. Ejecuta el playbook mejor que nadie. Vocify pone ese playbook en la cabeza de cada comercial, en cada conversación.",
+      body: "Tu mejor comercial no tiene un don secreto. Ejecuta el playbook mejor que nadie. Shark pone ese playbook en la cabeza de cada comercial, en cada conversación.",
     },
     chapters: {
       label: "Cómo funciona",
       title1: "Antes, durante y después de",
       title2: "cada conversación.",
-      subtitle: "Vocify trabaja en los tres momentos que deciden si el trato avanza.",
+      subtitle: "Shark trabaja en los tres momentos que deciden si el trato avanza.",
       sample: "Datos de ejemplo",
       before: {
         tab: "Antes",
@@ -295,7 +295,7 @@ const translations = {
         eyebrow: "Durante la conversación",
         title1: "Preguntas difíciles,",
         title2: "respondidas en vivo.",
-        desc: "Objeciones, dudas de producto y los pasos de tu playbook, a un vistazo mientras hablas. ¿Venta técnica? Vocify conoce tu producto y tu contexto.",
+        desc: "Objeciones, dudas de producto y los pasos de tu playbook, a un vistazo mientras hablas. ¿Venta técnica? Shark conoce tu producto y tu contexto.",
         said: "Nos parece caro comparado con lo que usamos hoy.",
         objection: "Objeción · precio",
         answerTitle: "Respuesta sugerida",
@@ -323,7 +323,7 @@ const translations = {
       label: "Coaching",
       title1: "Entiende por qué se caen tus ventas,",
       title2: "cuándo y cómo.",
-      subtitle: "La adherencia al playbook es la métrica que impacta directamente en tu tasa de cierre. Vocify la mide en cada conversación y te muestra dónde corregir.",
+      subtitle: "La adherencia al playbook es la métrica que impacta directamente en tu tasa de cierre. Shark la mide en cada conversación y te muestra dónde corregir.",
       points: [
         "Qué paso del playbook se salta cada comercial",
         "En qué momento de la conversación se enfría el trato",
@@ -348,11 +348,11 @@ const translations = {
       label: "Captura",
       title1: "Cada interacción capturada,",
       title2: "sin bots en la sala.",
-      subtitle: "Nadie extraño entra en tus conversaciones. Vocify graba lo que dices desde tu ordenador y tu móvil, y lo entiende.",
+      subtitle: "Nadie extraño entra en tus conversaciones. Shark graba lo que dices desde tu ordenador y tu móvil, y lo entiende.",
       cube: { title: "Todas las interacciones", desc: "Llamadas, reuniones, visitas en calle y WhatsApp. Nada se queda sin capturar.", faces: ["Llamadas", "Reuniones", "Móvil", "WhatsApp", "Visitas", "Ordenador"] },
       cards: [
-        { title: "Sin bots, en cualquier dispositivo", desc: "Vocify graba desde tu ordenador, sin invitados raros en tu reunión. Las llamadas que haces desde el móvil también se graban, incluso si tu dialer no admite un número personal." },
-        { title: "Productos técnicos", desc: "Vocify conoce tu producto y tu contexto, así que las respuestas salen de tu material, no de consejos genéricos." },
+        { title: "Sin bots, en cualquier dispositivo", desc: "Shark graba desde tu ordenador, sin invitados raros en tu reunión. Las llamadas que haces desde el móvil también se graban, incluso si tu dialer no admite un número personal." },
+        { title: "Productos técnicos", desc: "Shark conoce tu producto y tu contexto, así que las respuestas salen de tu material, no de consejos genéricos." },
         { title: "Comerciales de calle", desc: "Tus equipos en ruta actualizan el CRM y rellenan los datos con un bot de WhatsApp." },
       ],
       languages: "Más de 100 idiomas",
@@ -362,7 +362,7 @@ const translations = {
       label: "Equipos",
       title1: "Pensado para cada",
       title2: "rol de ventas.",
-      subtitle: "SDRs, AEs, directores, comerciales de calle y RevOps. Vocify se adapta a cómo trabaja cada uno.",
+      subtitle: "SDRs, AEs, directores, comerciales de calle y RevOps. Shark se adapta a cómo trabaja cada uno.",
       cards: [
         "Contexto antes de marcar, ayuda con las objeciones y cero admin entre un contacto y el siguiente.",
         "Descubrimiento sin huecos, respuestas técnicas con tu propio material y todo el seguimiento hecho al terminar.",
@@ -385,7 +385,7 @@ const translations = {
       items: [
         { q: "¿Funciona con mi CRM?", a: "Sí. Soportamos HubSpot, Salesforce y Pipedrive hoy mismo. Próximamente más integraciones." },
         { q: "¿Qué tan precisa es la IA?", a: "85-90% de precisión de serie. Siempre revisas antes de actualizar el CRM." },
-        { q: "¿Qué pasa si hablo español/francés/alemán?", a: "Vocify transcribe en más de 100 idiomas, incluidos español, catalán, portugués, italiano y francés." },
+        { q: "¿Qué pasa si hablo español/francés/alemán?", a: "Shark transcribe en más de 100 idiomas, incluidos español, catalán, portugués, italiano y francés." },
         { q: "¿Mis datos están seguros?", a: "Sí. Cumplimos con GDPR. Datos guardados en la UE. Encriptados en tránsito y reposo." },
         { q: "¿Puedo editar antes de actualizar el CRM?", a: "Absolutamente. Revisas y apruebas cada actualización." }
       ]

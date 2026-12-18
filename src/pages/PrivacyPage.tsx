@@ -17,7 +17,7 @@ const ES: Policy = {
     {
       title: "1. Quiénes somos",
       paragraphs: [
-        `Vocify es una plataforma de ZARK GROWTH LIMITED, sociedad titular y responsable de Vocify (${COMPANY}).`,
+        `Shark (antes Vocify) es una plataforma de ZARK GROWTH LIMITED, sociedad titular y responsable de Shark (${COMPANY}).`,
         `Representante en la Unión Europea (artículo 27 del RGPD): Toni Mora Botella, Países Bajos. Contacto para protección de datos: ${EMAIL}.`,
       ],
     },
@@ -26,11 +26,11 @@ const ES: Policy = {
       items: [
         {
           label: "Encargado del tratamiento",
-          text: "Las llamadas, reuniones, visitas, notas de voz, transcripciones y datos del CRM que tu empresa trata con Vocify son de tu empresa, que es la responsable. Vocify los trata solo siguiendo sus instrucciones, según el contrato de encargo del tratamiento firmado con ella. Para ejercer tus derechos sobre esos datos, dirígete a tu empresa; te ayudaremos si nos lo pide.",
+          text: "Las llamadas, reuniones, visitas, notas de voz, transcripciones y datos del CRM que tu empresa trata con Shark son de tu empresa, que es la responsable. Shark los trata solo siguiendo sus instrucciones, según el contrato de encargo del tratamiento firmado con ella. Para ejercer tus derechos sobre esos datos, dirígete a tu empresa; te ayudaremos si nos lo pide.",
         },
         {
           label: "Responsable del tratamiento",
-          text: "Vocify es responsable de los datos de las cuentas de usuario, del soporte, de los emails de notificación y de la facturación.",
+          text: "Shark es responsable de los datos de las cuentas de usuario, del soporte, de los emails de notificación y de la facturación.",
         },
       ],
     },
@@ -39,7 +39,7 @@ const ES: Policy = {
       items: [
         { label: "Cuenta", text: "Nombre, email, empresa, rol y tokens de acceso cifrados para mantener tu sesión y tus integraciones." },
         { label: "Audio", text: "Solo cuando grabas una llamada, reunión, visita o nota de voz. El audio se usa únicamente para transcribirlo." },
-        { label: "Transcripciones y análisis", text: "El texto de las conversaciones y lo que Vocify genera a partir de él: resúmenes, compromisos, objeciones, sugerencias durante la llamada y coaching." },
+        { label: "Transcripciones y análisis", text: "El texto de las conversaciones y lo que Shark genera a partir de él: resúmenes, compromisos, objeciones, sugerencias durante la llamada y coaching." },
         { label: "CRM y calendario", text: "Los datos de contactos, empresas, negocios y reuniones de las herramientas que conectas (por ejemplo HubSpot, Pipedrive, Salesforce, Google o Microsoft)." },
         { label: "Muestra de voz (opcional)", text: "Si la activas, una representación de tu voz para distinguirte de la otra persona en la llamada. Puedes borrarla cuando quieras; el audio de la muestra no se guarda." },
         { label: "Extensión de Chrome", text: "La URL de la pestaña activa, solo mientras grabas, para asociar la grabación al registro correcto del CRM." },
@@ -58,7 +58,7 @@ const ES: Policy = {
     {
       title: "5. Dónde están los datos y quién los trata",
       paragraphs: [
-        "Los datos se alojan en servidores de la Unión Europea. Estos proveedores los tratan por cuenta de Vocify, con contrato de encargo del tratamiento firmado o aceptado:",
+        "Los datos se alojan en servidores de la Unión Europea. Estos proveedores los tratan por cuenta de Shark, con contrato de encargo del tratamiento firmado o aceptado:",
       ],
       items: [
         { label: "Railway", text: "Servidores de la aplicación. UE (Países Bajos)." },
@@ -66,8 +66,8 @@ const ES: Policy = {
         { label: "OpenRouter / Microsoft Azure", text: "Transcripción de audio. UE (Suecia)." },
         { label: "Vercel", text: "Transcripción de respaldo, solo cuando la principal falla. EE. UU." },
         { label: "Together AI", text: "Análisis con IA del texto de las transcripciones. EE. UU." },
-        { label: "Resend", text: "Emails de notificación de Vocify. EE. UU." },
-        { label: "Twilio", text: "Telefonía, solo si llamas desde Vocify. EE. UU." },
+        { label: "Resend", text: "Emails de notificación de Shark. EE. UU." },
+        { label: "Twilio", text: "Telefonía, solo si llamas desde Shark. EE. UU." },
         { label: "Stripe", text: "Pagos y facturación." },
       ],
     },
@@ -80,13 +80,13 @@ const ES: Policy = {
     {
       title: "7. Datos de Google",
       paragraphs: [
-        "El uso que Vocify hace de la información recibida de las API de Google se ajusta a la Política de datos de usuario de los servicios de API de Google y a la Política de datos de usuario de Chrome Web Store, incluidos los requisitos de uso limitado (Limited Use).",
+        "El uso que Shark hace de la información recibida de las API de Google se ajusta a la Política de datos de usuario de los servicios de API de Google y a la Política de datos de usuario de Chrome Web Store, incluidos los requisitos de uso limitado (Limited Use).",
       ],
     },
     {
       title: "8. Cuánto tiempo los guardamos",
       items: [
-        { text: "Datos del servicio: mientras tu empresa tenga contratado Vocify. Al terminar, se borran o se devuelven en 30 días, como elija tu empresa." },
+        { text: "Datos del servicio: mientras tu empresa tenga contratado Shark. Al terminar, se borran o se devuelven en 30 días, como elija tu empresa." },
         { text: "Cuenta: mientras esté activa y, después, durante los plazos de prescripción de las responsabilidades del contrato." },
         { text: "Facturación: durante los plazos legales de la documentación contable y fiscal." },
       ],
@@ -100,7 +100,7 @@ const ES: Policy = {
     {
       title: "10. Tus derechos",
       paragraphs: [
-        `Puedes pedir el acceso, la rectificación, la supresión, la oposición, la limitación y la portabilidad de tus datos. Para los datos de tu cuenta, escríbenos a ${EMAIL}. Para los datos que tu empresa trata con Vocify, dirígete a tu empresa.`,
+        `Puedes pedir el acceso, la rectificación, la supresión, la oposición, la limitación y la portabilidad de tus datos. Para los datos de tu cuenta, escríbenos a ${EMAIL}. Para los datos que tu empresa trata con Shark, dirígete a tu empresa.`,
         "También puedes reclamar ante la autoridad de protección de datos de tu país; en España, la Agencia Española de Protección de Datos (aepd.es).",
       ],
     },
@@ -120,7 +120,7 @@ const EN: Policy = {
     {
       title: "1. Who we are",
       paragraphs: [
-        `Vocify is a platform of ZARK GROWTH LIMITED, the company that owns and is responsible for Vocify (${COMPANY}).`,
+        `Shark (formerly Vocify) is a platform of ZARK GROWTH LIMITED, the company that owns and is responsible for Shark (${COMPANY}).`,
         `Representative in the European Union (Article 27 GDPR): Toni Mora Botella, the Netherlands. Data protection contact: ${EMAIL}.`,
       ],
     },
@@ -129,11 +129,11 @@ const EN: Policy = {
       items: [
         {
           label: "Processor",
-          text: "The calls, meetings, visits, voice notes, transcripts and CRM data your company handles with Vocify belong to your company, which is the controller. Vocify processes them only on its instructions, under the data processing agreement signed with it. To exercise your rights over that data, contact your company; we will help if it asks us to.",
+          text: "The calls, meetings, visits, voice notes, transcripts and CRM data your company handles with Shark belong to your company, which is the controller. Shark processes them only on its instructions, under the data processing agreement signed with it. To exercise your rights over that data, contact your company; we will help if it asks us to.",
         },
         {
           label: "Controller",
-          text: "Vocify is the controller of user account data, support, notification emails and billing.",
+          text: "Shark is the controller of user account data, support, notification emails and billing.",
         },
       ],
     },
@@ -142,7 +142,7 @@ const EN: Policy = {
       items: [
         { label: "Account", text: "Name, email, company, role and encrypted access tokens to keep your session and integrations." },
         { label: "Audio", text: "Only when you record a call, meeting, visit or voice note. Audio is used only to transcribe it." },
-        { label: "Transcripts and analysis", text: "The text of conversations and what Vocify generates from it: summaries, commitments, objections, live suggestions and coaching." },
+        { label: "Transcripts and analysis", text: "The text of conversations and what Shark generates from it: summaries, commitments, objections, live suggestions and coaching." },
         { label: "CRM and calendar", text: "Contact, company, deal and meeting data from the tools you connect (for example HubSpot, Pipedrive, Salesforce, Google or Microsoft)." },
         { label: "Voice sample (optional)", text: "If you turn it on, a representation of your voice to tell you apart from the other person on the call. You can delete it at any time; the sample audio is not kept." },
         { label: "Chrome extension", text: "The URL of the active tab, only while you record, to link the recording to the right CRM record." },
@@ -161,7 +161,7 @@ const EN: Policy = {
     {
       title: "5. Where data is stored and who processes it",
       paragraphs: [
-        "Data is hosted on servers in the European Union. These providers process it on Vocify's behalf, under a signed or accepted data processing agreement:",
+        "Data is hosted on servers in the European Union. These providers process it on Shark's behalf, under a signed or accepted data processing agreement:",
       ],
       items: [
         { label: "Railway", text: "Application servers. EU (the Netherlands)." },
@@ -169,8 +169,8 @@ const EN: Policy = {
         { label: "OpenRouter / Microsoft Azure", text: "Audio transcription. EU (Sweden)." },
         { label: "Vercel", text: "Backup transcription, only when the main one fails. US." },
         { label: "Together AI", text: "AI analysis of transcript text. US." },
-        { label: "Resend", text: "Vocify notification emails. US." },
-        { label: "Twilio", text: "Telephony, only if you call from Vocify. US." },
+        { label: "Resend", text: "Shark notification emails. US." },
+        { label: "Twilio", text: "Telephony, only if you call from Shark. US." },
         { label: "Stripe", text: "Payments and billing." },
       ],
     },
@@ -183,13 +183,13 @@ const EN: Policy = {
     {
       title: "7. Google data",
       paragraphs: [
-        "Vocify's use of information received from Google APIs adheres to the Google API Services User Data Policy and the Chrome Web Store User Data Policy, including the Limited Use requirements.",
+        "Shark's use of information received from Google APIs adheres to the Google API Services User Data Policy and the Chrome Web Store User Data Policy, including the Limited Use requirements.",
       ],
     },
     {
       title: "8. How long we keep data",
       items: [
-        { text: "Service data: while your company subscribes to Vocify. When it ends, it is deleted or returned within 30 days, as your company chooses." },
+        { text: "Service data: while your company subscribes to Shark. When it ends, it is deleted or returned within 30 days, as your company chooses." },
         { text: "Account: while it is active and, afterwards, for the limitation periods of contractual liabilities." },
         { text: "Billing: for the legal retention periods of accounting and tax records." },
       ],
@@ -203,7 +203,7 @@ const EN: Policy = {
     {
       title: "10. Your rights",
       paragraphs: [
-        `You can request access, rectification, erasure, objection, restriction and portability of your data. For your account data, email ${EMAIL}. For data your company processes with Vocify, contact your company.`,
+        `You can request access, rectification, erasure, objection, restriction and portability of your data. For your account data, email ${EMAIL}. For data your company processes with Shark, contact your company.`,
         "You can also complain to the data protection authority in your country; in Spain, the Agencia Española de Protección de Datos (aepd.es).",
       ],
     },

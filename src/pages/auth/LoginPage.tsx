@@ -44,7 +44,7 @@ const LoginPage = () => {
             <Mic className="h-8 w-8 text-beige" />
           </div>
           <h1 className={`${THEME_TOKENS.typography.pageTitle} mb-2`}>Welcome Back</h1>
-          <p className={THEME_TOKENS.typography.body}>Login to your Vocify account</p>
+          <p className={THEME_TOKENS.typography.body}>Login to your Shark account, formerly Vocify</p>
         </div>
 
         <div className={`${THEME_TOKENS.cards.premium} ${THEME_TOKENS.radius.card} p-10`}>

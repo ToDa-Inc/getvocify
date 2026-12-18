@@ -37,9 +37,9 @@ export const islandCopy: Record<Language, IslandCopy> = {
   ES: {
     stage: { before: 'La llamada empieza en 2 min', join: 'Unirse', after: 'Llamada finalizada', afterMeta: 'Duración' },
     steps: [
-      { label: 'Antes', title: 'Llegas con la historia completa', desc: 'Faltan 2 minutos. Vocify te muestra quién es, qué pasó la última vez y qué falta por hacer.' },
+      { label: 'Antes', title: 'Llegas con la historia completa', desc: 'Faltan 2 minutos. Shark te muestra quién es, qué pasó la última vez y qué falta por hacer.' },
       { label: 'Durante', title: 'Te ayuda mientras hablas', desc: 'Escucha la conversación, la transcribe y te sugiere qué responder cuando surge una objeción.' },
-      { label: 'Después', title: 'Cuelgas y está hecho', desc: 'La llamada ha terminado. Vocify prepara los cambios del CRM y el email para que los revises.' },
+      { label: 'Después', title: 'Cuelgas y está hecho', desc: 'La llamada ha terminado. Shark prepara los cambios del CRM y el email para que los revises.' },
     ],
     before: {
       contact: 'Marta Ruiz · Acme Logistics',
@@ -91,9 +91,9 @@ export const islandCopy: Record<Language, IslandCopy> = {
   EN: {
     stage: { before: 'The call starts in 2 min', join: 'Join', after: 'Call ended', afterMeta: 'Duration' },
     steps: [
-      { label: 'Before', title: 'Walk in with the full story', desc: 'Two minutes to go. Vocify shows who it is, what happened last time and what is still open.' },
+      { label: 'Before', title: 'Walk in with the full story', desc: 'Two minutes to go. Shark shows who it is, what happened last time and what is still open.' },
       { label: 'During', title: 'Helps you while you talk', desc: 'It listens, transcribes and suggests what to say when an objection comes up.' },
-      { label: 'After', title: 'You hang up, it is done', desc: 'The call is over. Vocify prepares the CRM changes and the email for you to review.' },
+      { label: 'After', title: 'You hang up, it is done', desc: 'The call is over. Shark prepares the CRM changes and the email for you to review.' },
     ],
     before: {
       contact: 'Marta Ruiz · Acme Logistics',

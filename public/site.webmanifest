@@ -1,7 +1,7 @@
 {
-  "name": "Vocify - An unfair advantage in every sale",
-  "short_name": "Vocify",
-  "description": "Turn field notes into perfect CRM updates with AI-powered voice memos.",
+  "name": "Shark - An unfair advantage in every sale",
+  "short_name": "Shark",
+  "description": "Shark prepares you before the call, helps you during it, and automates all the admin afterwards.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#09090b",

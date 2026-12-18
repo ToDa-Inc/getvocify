@@ -42,7 +42,7 @@ const SignupPage = () => {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-beige/10 mb-6">
             <Mic className="h-8 w-8 text-beige" />
           </div>
-          <h1 className={`${THEME_TOKENS.typography.pageTitle} mb-2`}>Join Vocify</h1>
+          <h1 className={`${THEME_TOKENS.typography.pageTitle} mb-2`}>Join Shark</h1>
           <p className={THEME_TOKENS.typography.body}>Start transcribing your voice to CRM</p>
         </div>
 

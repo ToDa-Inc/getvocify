@@ -63,7 +63,7 @@ const InviteAcceptPage = () => {
       <div className={`w-full max-w-md ${THEME_TOKENS.cards.base} ${THEME_TOKENS.radius.card} p-8 space-y-6`}>
         <div className="text-center">
           <Logo size="sm" className="mx-auto mb-4" />
-          <h1 className={THEME_TOKENS.typography.sectionTitle}>Join {preview.companyName ?? "Vocify"}</h1>
+          <h1 className={THEME_TOKENS.typography.sectionTitle}>Join {preview.companyName ?? "Shark"}</h1>
           <p className="text-sm text-muted-foreground mt-2">
             {preview.email} ·{" "}
             {preview.role === "owner" || preview.role === "admin"
@@ -84,7 +84,7 @@ const InviteAcceptPage = () => {
           />
         ) : (
           <p className="text-sm text-muted-foreground">
-            You already have a Vocify account. Accepting will add you to this workspace and sign you in.
+            You already have a Shark account. Accepting will add you to this workspace and sign you in.
           </p>
         )}
         {acceptMutation.isError && (

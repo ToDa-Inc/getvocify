@@ -10,7 +10,7 @@ export const HUBSPOT_INVITE_EMAIL_HINT =
   "Invite them with their HubSpot email so their calls and CRM updates assign to them.";
 
 export const HUBSPOT_CONNECT_EMAIL_HINT =
-  "Each teammate should use the same email in Vocify and HubSpot. That’s how we assign their work.";
+  "Each teammate should use the same email in Shark and HubSpot. That’s how we assign their work.";
 
 export const WHATSAPP_PHONE_HINT =
-  "Your WhatsApp number in international format (for example +34600111222), so Vocify can match voice notes to this account.";
+  "Your WhatsApp number in international format (for example +34600111222), so Shark can match voice notes to this account.";

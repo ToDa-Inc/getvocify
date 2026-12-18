@@ -13,7 +13,7 @@ const TermsPage = () => {
           <section>
             <h2 className="text-2xl font-bold mb-4">1. Agreement</h2>
             <p className="text-lg leading-relaxed text-muted-foreground">
-              By accessing or using Vocify (&quot;Service&quot;), operated by Vocify (&quot;we,&quot; &quot;us&quot;), you
+              By accessing or using Shark, formerly Vocify (&quot;Service&quot;), operated by ZARK GROWTH LIMITED (&quot;we,&quot; &quot;us&quot;), you
               agree to these Terms. If you do not agree, do not use the Service.
             </p>
           </section>
@@ -21,7 +21,7 @@ const TermsPage = () => {
           <section>
             <h2 className="text-2xl font-bold mb-4">2. The Service</h2>
             <p className="text-muted-foreground mb-4">
-              Vocify provides tools to record voice input, transcribe and extract structured data, and—with your
+              Shark provides tools to record voice input, transcribe and extract structured data, and—with your
               approval—update connected CRM systems. Features and availability may change with reasonable notice where
               required by law.
             </p>

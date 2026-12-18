@@ -89,7 +89,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
       title: 'Dedica más tiempo a vender,',
       accent: 'y a vender bien.',
       subtitle:
-        'Vocify te da el contexto antes de cada contacto, te ayuda cuando surge una objeción y deja el CRM al día al terminar, para que tu tiempo se vaya en vender.',
+        'Shark te da el contexto antes de cada contacto, te ayuda cuando surge una objeción y deja el CRM al día al terminar, para que tu tiempo se vaya en vender.',
       sections: [
         {
           step: '01 · Prepara',
@@ -109,7 +109,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
         {
           step: '02 · Resuelve',
           title: 'Objeciones resueltas sin perder el ritmo',
-          desc: 'Cuando llega un «ahora no es prioridad» o un «ya tenemos proveedor», Vocify te sugiere cómo responder y qué paso del playbook toca.',
+          desc: 'Cuando llega un «ahora no es prioridad» o un «ya tenemos proveedor», Shark te sugiere cómo responder y qué paso del playbook toca.',
           mock: {
             kind: 'live',
             said: 'Ahora mismo no es una prioridad para nosotros.',
@@ -131,7 +131,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
         {
           step: '04 · Mejora',
           title: 'Aprende de cada conversación',
-          desc: 'Vocify mide la adherencia al playbook en cada conversación. Revisa qué podrías hacer mejor en vez de rellenar campos.',
+          desc: 'Shark mide la adherencia al playbook en cada conversación. Revisa qué podrías hacer mejor en vez de rellenar campos.',
           mock: {
             kind: 'metrics',
             title: 'Adherencia al playbook · esta semana',
@@ -172,7 +172,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
         {
           step: '02 · Responde',
           title: 'Profundidad de producto, justo cuando el cliente pregunta',
-          desc: 'Vocify conoce tu producto y tu contexto, así que las respuestas técnicas salen de tu material, no de consejos genéricos.',
+          desc: 'Shark conoce tu producto y tu contexto, así que las respuestas técnicas salen de tu material, no de consejos genéricos.',
           mock: {
             kind: 'live',
             said: '¿Dónde se almacenan los datos de nuestros equipos europeos?',
@@ -232,7 +232,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
       title: 'Entrena con datos,',
       accent: 'no con intuiciones.',
       subtitle:
-        'Vocify mide la adherencia al playbook en cada conversación y te muestra en qué momento se enfría un trato y cómo lo resuelven tus mejores comerciales.',
+        'Shark mide la adherencia al playbook en cada conversación y te muestra en qué momento se enfría un trato y cómo lo resuelven tus mejores comerciales.',
       sections: [
         {
           step: '01 · Mide',
@@ -296,7 +296,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
       title: 'Vende en la calle,',
       accent: 'actualiza por WhatsApp.',
       subtitle:
-        'Al salir de la visita, mándale una actualización a Vocify por WhatsApp. Entiende lo que cuentas y deja el CRM al día, sin volver a la oficina.',
+        'Al salir de la visita, mándale una actualización a Shark por WhatsApp. Entiende lo que cuentas y deja el CRM al día, sin volver a la oficina.',
       sections: [
         {
           step: '01 · Envía',
@@ -304,7 +304,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
           desc: 'Cuéntalo como se lo contarías a un compañero. Sin formularios y sin esperar a llegar al ordenador.',
           mock: {
             kind: 'whatsapp',
-            title: 'Vocify · WhatsApp',
+            title: 'Shark · WhatsApp',
             sent: 'Laura quiere la demo técnica el jueves. Presupuesto de 48.000 €, decide ella.',
             reply: 'Entendido. Importe, próximo paso y tarea listos para que los revises.',
           },
@@ -344,7 +344,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
       title: 'Datos de ventas',
       accent: 'en los que puedes confiar.',
       subtitle:
-        'Vocify mantiene el CRM al día desde las conversaciones, con cada cambio revisado, para que tus informes se basen en lo que realmente se habló.',
+        'Shark mantiene el CRM al día desde las conversaciones, con cada cambio revisado, para que tus informes se basen en lo que realmente se habló.',
       sections: [
         {
           step: '01 · Datos',
@@ -365,7 +365,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
         {
           step: '03 · Conexión',
           title: 'Funciona con tu CRM',
-          desc: 'HubSpot, Salesforce, Pipedrive y más de 100 herramientas. Vocify no sustituye tu CRM: lo mantiene al día.',
+          desc: 'HubSpot, Salesforce, Pipedrive y más de 100 herramientas. Shark no sustituye tu CRM: lo mantiene al día.',
           mock: { kind: 'stack', title: 'Compatible con', names: ['HubSpot', 'Salesforce', 'Pipedrive'], more: '+100 más' },
         },
         {
@@ -400,7 +400,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
       title: 'Spend more time selling,',
       accent: 'and selling well.',
       subtitle:
-        'Vocify gives you context before every contact, helps when an objection comes up and leaves the CRM up to date when you finish, so your time goes into selling.',
+        'Shark gives you context before every contact, helps when an objection comes up and leaves the CRM up to date when you finish, so your time goes into selling.',
       sections: [
         {
           step: '01 · Prepare',
@@ -420,7 +420,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
         {
           step: '02 · Respond',
           title: 'Objections handled without losing rhythm',
-          desc: 'When “not a priority right now” or “we already have a vendor” comes up, Vocify suggests how to respond and which playbook step is next.',
+          desc: 'When “not a priority right now” or “we already have a vendor” comes up, Shark suggests how to respond and which playbook step is next.',
           mock: {
             kind: 'live',
             said: 'This is not a priority for us right now.',
@@ -442,7 +442,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
         {
           step: '04 · Improve',
           title: 'Learn from every conversation',
-          desc: 'Vocify measures playbook adherence on every conversation. Review what you could do better instead of filling in fields.',
+          desc: 'Shark measures playbook adherence on every conversation. Review what you could do better instead of filling in fields.',
           mock: {
             kind: 'metrics',
             title: 'Playbook adherence · this week',
@@ -483,7 +483,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
         {
           step: '02 · Answer',
           title: 'Product depth, right when the buyer asks',
-          desc: 'Vocify knows your product and your context, so technical answers come from your material, not generic advice.',
+          desc: 'Shark knows your product and your context, so technical answers come from your material, not generic advice.',
           mock: {
             kind: 'live',
             said: 'Where is the data for our European teams stored?',
@@ -543,7 +543,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
       title: 'Coach with data,',
       accent: 'not hunches.',
       subtitle:
-        'Vocify measures playbook adherence on every conversation and shows you where a deal cools and how your best reps handle it.',
+        'Shark measures playbook adherence on every conversation and shows you where a deal cools and how your best reps handle it.',
       sections: [
         {
           step: '01 · Measure',
@@ -607,7 +607,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
       title: 'Sell on the road,',
       accent: 'update over WhatsApp.',
       subtitle:
-        'As you leave the visit, send Vocify an update over WhatsApp. It understands what you say and leaves the CRM up to date, without going back to the office.',
+        'As you leave the visit, send Shark an update over WhatsApp. It understands what you say and leaves the CRM up to date, without going back to the office.',
       sections: [
         {
           step: '01 · Send',
@@ -615,7 +615,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
           desc: 'Say it the way you would tell a colleague. No forms and no waiting to get to a computer.',
           mock: {
             kind: 'whatsapp',
-            title: 'Vocify · WhatsApp',
+            title: 'Shark · WhatsApp',
             sent: 'Laura wants the technical demo on Thursday. Budget is €48,000, she decides.',
             reply: 'Got it. Amount, next step and task ready for you to review.',
           },
@@ -655,7 +655,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
       title: 'Sales data',
       accent: 'you can trust.',
       subtitle:
-        'Vocify keeps the CRM up to date from conversations, with every change reviewed, so your reports reflect what was actually said.',
+        'Shark keeps the CRM up to date from conversations, with every change reviewed, so your reports reflect what was actually said.',
       sections: [
         {
           step: '01 · Data',
@@ -676,7 +676,7 @@ export const rolesCopy: Record<Language, Record<RoleKey, RoleCopy>> = {
         {
           step: '03 · Connection',
           title: 'Works with your CRM',
-          desc: 'HubSpot, Salesforce, Pipedrive and 100+ more tools. Vocify does not replace your CRM: it keeps it up to date.',
+          desc: 'HubSpot, Salesforce, Pipedrive and 100+ more tools. Shark does not replace your CRM: it keeps it up to date.',
           mock: { kind: 'stack', title: 'Compatible with', names: ['HubSpot', 'Salesforce', 'Pipedrive'], more: '+100 more' },
         },
         {

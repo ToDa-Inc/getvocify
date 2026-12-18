@@ -137,7 +137,7 @@ export const ReviewRow = ({
     title={`Review before it goes to ${crmName}`}
     description={
       autoWrite
-        ? `Off: Vocify writes to ${crmName} as soon as the call is processed. Fix anything later from the call.`
+        ? `Off: Shark writes to ${crmName} as soon as the call is processed. Fix anything later from the call.`
         : "The rep checks the note, fields and deal, then approves."
     }
   >
@@ -263,7 +263,7 @@ export const DealsRow = ({
               <label className="block space-y-1.5">
                 <span className="block text-[13px] text-foreground">When</span>
                 <Select value={current} disabled={disabled} onValueChange={(next) => onRuleChange(next as DealRule)}>
-                  <SelectTrigger className="w-full" aria-label="When Vocify creates a deal">
+                  <SelectTrigger className="w-full" aria-label="When Shark creates a deal">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

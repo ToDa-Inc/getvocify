@@ -17,31 +17,31 @@ const SCOPE_ROWS = [
     object: "Contacts",
     direction: "Bidirectional",
     detail:
-      "Vocify reads the contact you are working on and can create or update name, phone, email, job title, lead status, and other fields you allow.",
+      "Shark reads the contact you are working on and can create or update name, phone, email, job title, lead status, and other fields you allow.",
   },
   {
     object: "Companies",
     direction: "Bidirectional",
     detail:
-      "Vocify reads the associated company and can create or update name, domain, industry, and other fields you allow.",
+      "Shark reads the associated company and can create or update name, domain, industry, and other fields you allow.",
   },
   {
     object: "Deals",
     direction: "Bidirectional",
     detail:
-      "Vocify reads the deal on the page or in the memo and can create or update amount, stage, close date, next step, and other fields you allow.",
+      "Shark reads the deal on the page or in the memo and can create or update amount, stage, close date, next step, and other fields you allow.",
   },
   {
     object: "Line items",
     direction: "Bidirectional",
     detail:
-      "Vocify reads and can write line items on a deal when those scopes are granted and you enable the fields.",
+      "Shark reads and can write line items on a deal when those scopes are granted and you enable the fields.",
   },
   {
     object: "Owners",
-    direction: "HubSpot → Vocify",
+    direction: "HubSpot → Shark",
     detail:
-      "Vocify reads HubSpot owners so activities and records can be credited to the right salesperson. Vocify does not edit owner records.",
+      "Shark reads HubSpot owners so activities and records can be credited to the right salesperson. Shark does not edit owner records.",
   },
 ];
 
@@ -69,10 +69,10 @@ const DocsPage = () => {
           HubSpot Marketplace · setup guide
         </p>
         <h1 className="text-4xl font-black mb-4 tracking-tight">
-          Vocify setup guide for HubSpot
+          Shark setup guide for HubSpot
         </h1>
         <p className="text-muted-foreground mb-4 text-lg leading-relaxed">
-          This page is the setup guide for the Vocify listing on the HubSpot
+          This page is the setup guide for the Shark listing on the HubSpot
           Marketplace. It covers install, configuration, daily use, disconnect,
           and uninstall — only for HubSpot.
         </p>
@@ -94,7 +94,7 @@ const DocsPage = () => {
           <ol className="list-decimal pl-5 space-y-2 text-sm text-foreground">
             <li>
               <a href="#what-it-does" className="text-beige hover:underline">
-                What Vocify does in HubSpot
+                What Shark does in HubSpot
               </a>
             </li>
             <li>
@@ -109,7 +109,7 @@ const DocsPage = () => {
             </li>
             <li>
               <a href="#use" className="text-beige hover:underline">
-                Use Vocify
+                Use Shark
               </a>
             </li>
             <li>
@@ -136,48 +136,48 @@ const DocsPage = () => {
         </nav>
 
         <div className="space-y-16 text-[15px] leading-relaxed text-muted-foreground">
-          <Section id="what-it-does" title="What Vocify does in HubSpot">
+          <Section id="what-it-does" title="What Shark does in HubSpot">
             <p>
               Field reps and callers lose time — and pipeline visibility — when
               they retype notes into HubSpot between visits or after a call.
-              Vocify is a sales copilot: you speak, it drafts the HubSpot
+              Shark is a sales copilot: you speak, it drafts the HubSpot
               update, and your director sees a CRM that matches the day.
             </p>
             <ul className="list-disc pl-6 space-y-2">
               <li>
                 <strong className="text-foreground">Field sales.</strong> After a
-                visit, send a voice note from WhatsApp, the Vocify dashboard, or
-                the Chrome side panel. Vocify transcribes it and proposes
+                visit, send a voice note from WhatsApp, the Shark dashboard, or
+                the Chrome side panel. Shark transcribes it and proposes
                 contact, company, deal, and task updates for HubSpot.
               </li>
               <li>
                 <strong className="text-foreground">Callers.</strong> Place the
-                call from the Vocify dialer (Pro) or process a HubSpot call
-                recording. Vocify fills the allowed fields, writes a note, opens
+                call from the Shark dialer (Pro) or process a HubSpot call
+                recording. Shark fills the allowed fields, writes a note, opens
                 follow-up tasks, and attaches the Call activity — including
                 outcome and recording when the dialer is used — so nothing from
                 the conversation is lost.
               </li>
             </ul>
             <p>
-              Vocify does not replace HubSpot. It writes into your existing
+              Shark does not replace HubSpot. It writes into your existing
               contacts, companies, deals, line items, tasks, and Call
               activities. Sales-objection coaching in the dashboard is a
-              separate Vocify feature; it does not install HubSpot CRM cards.
+              separate Shark feature; it does not install HubSpot CRM cards.
             </p>
           </Section>
 
           <Section id="install" title="Install the app and connect HubSpot">
             <p>
-              Vocify uses OAuth only. There is no private-app token paste.
+              Shark uses OAuth only. There is no private-app token paste.
               A workspace owner or admin must connect HubSpot.
             </p>
             <h3 className="text-lg font-bold text-foreground pt-2">
-              From Vocify
+              From Shark
             </h3>
             <ol className="list-decimal pl-6 space-y-3">
               <li>
-                Create or log in to a Vocify workspace at{" "}
+                Create or log in to a Shark workspace at{" "}
                 <a href={APP_URL} className="text-beige font-semibold hover:underline">
                   app.getvocify.com
                 </a>
@@ -195,19 +195,19 @@ const DocsPage = () => {
               </li>
               <li>
                 Click <strong className="text-foreground">Connect with HubSpot</strong>. You
-                leave Vocify and land on HubSpot&apos;s account picker.
+                leave Shark and land on HubSpot&apos;s account picker.
               </li>
               <li>
                 Choose the HubSpot account that should receive the data.
               </li>
               <li>
-                Review the permission screen. Vocify asks to read and write
+                Review the permission screen. Shark asks to read and write
                 contacts, companies, deals, and line items; read CRM schemas
                 for those objects; and read owners. Click{" "}
                 <strong className="text-foreground">Connect app</strong>.
               </li>
               <li>
-                HubSpot redirects you back to Vocify. Settings → CRM shows
+                HubSpot redirects you back to Shark. Settings → CRM shows
                 HubSpot as <strong className="text-foreground">Connected</strong>.
               </li>
             </ol>
@@ -215,9 +215,9 @@ const DocsPage = () => {
               From the HubSpot Marketplace
             </h3>
             <ol className="list-decimal pl-6 space-y-3">
-              <li>Open the Vocify listing and click Install.</li>
+              <li>Open the Shark listing and click Install.</li>
               <li>
-                Sign in to Vocify if you are asked, then complete the same
+                Sign in to Shark if you are asked, then complete the same
                 HubSpot permission screen as above.
               </li>
               <li>
@@ -246,22 +246,22 @@ const DocsPage = () => {
             <ol className="list-decimal pl-6 space-y-3">
               <li>
                 <strong className="text-foreground">New deals — pipeline and stage.</strong>{" "}
-                Choose the default HubSpot pipeline and stage Vocify uses when
+                Choose the default HubSpot pipeline and stage Shark uses when
                 a memo creates a deal.
               </li>
               <li>
                 <strong className="text-foreground">Fields to fill.</strong> Open
                 Deals, Contacts, Companies, and Line items. Enable only the
-                properties Vocify may write. This is the “fields to select”
+                properties Shark may write. This is the “fields to select”
                 screen. Leave a property off if you never want voice to touch
                 it.
               </li>
               <li>
                 <strong className="text-foreground">After each call.</strong>{" "}
                 Leave <em>Skip Approve and write to CRM</em> off if every memo
-                must show proposed changes first. Turn it on if Vocify should
+                must show proposed changes first. Turn it on if Shark should
                 write the note, tasks, and allowed fields as soon as processing
-                finishes (HubSpot recordings, the Vocify dialer, and memos
+                finishes (HubSpot recordings, the Shark dialer, and memos
                 already locked to a contact or deal). It does not change lead
                 status, create deals, or write voicemail / no-answer stubs.
               </li>
@@ -279,7 +279,7 @@ const DocsPage = () => {
               <a href={PROFILE} className="text-beige font-semibold hover:underline">
                 Profile
               </a>{" "}
-              to store the WhatsApp number Vocify should match to this user.
+              to store the WhatsApp number Shark should match to this user.
             </p>
           </Section>
 
@@ -301,13 +301,13 @@ const DocsPage = () => {
                 “Danny Test”.
               </li>
               <li>
-                Vocify transcribes the audio and shows{" "}
+                Shark transcribes the audio and shows{" "}
                 <strong className="text-foreground">proposed changes</strong>{" "}
                 for HubSpot — fields, note, and tasks.
               </li>
               <li>
                 Review, edit if needed, and confirm. Only then (unless Skip
-                Approve is on) does Vocify write to HubSpot.
+                Approve is on) does Shark write to HubSpot.
               </li>
               <li>
                 Open the contact, company, or deal timeline in HubSpot. You
@@ -329,11 +329,11 @@ const DocsPage = () => {
                 in international format.
               </li>
               <li>
-                Send a voice note to the Vocify WhatsApp number your workspace
+                Send a voice note to the Shark WhatsApp number your workspace
                 was given at onboarding.
               </li>
               <li>
-                Vocify processes the note the same way as a dashboard memo and
+                Shark processes the note the same way as a dashboard memo and
                 writes to HubSpot under your connected account.
               </li>
             </ol>
@@ -369,7 +369,7 @@ const DocsPage = () => {
 
           <Section id="shared-data" title="Shared data">
             <p>
-              Every object below is a scope Vocify requests at install. If we
+              Every object below is a scope Shark requests at install. If we
               request read and write, the listing treats that object as
               bidirectional.
             </p>
@@ -396,7 +396,7 @@ const DocsPage = () => {
               </table>
             </div>
             <p>
-              After a memo or dialer call, Vocify can also create HubSpot{" "}
+              After a memo or dialer call, Shark can also create HubSpot{" "}
               <strong className="text-foreground">tasks</strong> and{" "}
               <strong className="text-foreground">Call</strong> engagements
               (body, outcome, duration, recording). Those writes use the
@@ -404,7 +404,7 @@ const DocsPage = () => {
               screen.
             </p>
             <p>
-              Vocify does not sell CRM data. Audio is transcribed to produce
+              Shark does not sell CRM data. Audio is transcribed to produce
               the update. See the{" "}
               <Link to="/privacy" className="text-beige font-semibold hover:underline">
                 Privacy Policy
@@ -425,7 +425,7 @@ const DocsPage = () => {
                 <p className="text-sm mt-1">or €390 / year (€33 / month)</p>
                 <p className="mt-4">
                   Voice memos, transcription, HubSpot field updates, notes,
-                  tasks, and follow-ups. No Vocify dialer.
+                  tasks, and follow-ups. No Shark dialer.
                 </p>
               </div>
               <div className="rounded-2xl border border-border/70 bg-card p-6">
@@ -433,7 +433,7 @@ const DocsPage = () => {
                 <p className="text-2xl text-foreground mt-1">€59 / month</p>
                 <p className="text-sm mt-1">or €590 / year (€49 / month)</p>
                 <p className="mt-4">
-                  Everything in Starter, plus the Vocify dialer with 1,000
+                  Everything in Starter, plus the Shark dialer with 1,000
                   minutes included so calls land on the HubSpot timeline with
                   recording.
                 </p>
@@ -455,11 +455,11 @@ const DocsPage = () => {
             </p>
           </Section>
 
-          <Section id="disconnect" title="Disconnect HubSpot from Vocify">
+          <Section id="disconnect" title="Disconnect HubSpot from Shark">
             <p>
-              Disconnecting stops all future writes from Vocify to that HubSpot
+              Disconnecting stops all future writes from Shark to that HubSpot
               account. Contacts, companies, deals, tasks, notes, and Calls
-              already in HubSpot stay where they are. Vocify deletes the
+              already in HubSpot stay where they are. Shark deletes the
               connection, saved field mapping, and sync history for that CRM.
             </p>
             <ol className="list-decimal pl-6 space-y-3">
@@ -482,11 +482,11 @@ const DocsPage = () => {
             </ol>
           </Section>
 
-          <Section id="uninstall" title="Uninstall Vocify from a HubSpot account">
+          <Section id="uninstall" title="Uninstall Shark from a HubSpot account">
             <p>
-              Uninstalling inside HubSpot revokes OAuth. Vocify can no longer
+              Uninstalling inside HubSpot revokes OAuth. Shark can no longer
               call the HubSpot APIs for that portal. Existing HubSpot records
-              are not deleted. If the Vocify workspace still shows Connected,
+              are not deleted. If the Shark workspace still shows Connected,
               disconnect there too so field mapping is cleared.
             </p>
             <ol className="list-decimal pl-6 space-y-3">
@@ -494,7 +494,7 @@ const DocsPage = () => {
                 In HubSpot, open Settings → Integrations → Connected Apps.
               </li>
               <li>
-                Find Vocify, click Actions, then Uninstall.
+                Find Shark, click Actions, then Uninstall.
               </li>
               <li>
                 Type <strong className="text-foreground">uninstall</strong> and

@@ -9,7 +9,7 @@ const AboutPage = () => {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="max-w-4xl mx-auto px-6 py-24">
-        <h1 className="text-4xl font-black mb-4 tracking-tight">About Vocify</h1>
+        <h1 className="text-4xl font-black mb-4 tracking-tight">About Shark</h1>
         <p className="text-muted-foreground mb-12 text-lg">
           We&apos;re building the voice-first way to keep your CRM accurate—without the typing tax.
         </p>
@@ -18,7 +18,7 @@ const AboutPage = () => {
           <section>
             <h2 className="text-2xl font-bold text-foreground mb-4">Our mission</h2>
             <p>
-              Sales teams lose hours every week retyping meeting notes. Vocify turns what you say into structured CRM
+              Sales teams lose hours every week retyping meeting notes. Shark turns what you say into structured CRM
               updates in about a minute, so you can stay in the field instead of fighting your laptop.
             </p>
           </section>

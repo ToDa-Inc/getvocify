@@ -18,7 +18,7 @@ const BlogPage = () => {
           className="rounded-2xl border border-border/50 bg-muted/30 p-10 md:p-14 text-center space-y-6"
         >
           <p className="text-foreground font-medium text-lg">
-            We&apos;re preparing articles and release notes. In the meantime, try Vocify and tell us what you&apos;d like
+            We&apos;re preparing articles and release notes. In the meantime, try Shark and tell us what you&apos;d like
             to read about.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">

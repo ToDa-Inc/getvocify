@@ -193,6 +193,7 @@ export const sharkTranslations = {
       title1: "Frequently Asked",
       title2: "Questions.",
       items: [
+        { q: "Is Shark the same as Vocify?", a: "Yes. Vocify is now called Shark: same product, same team, same account." },
         { q: "Does this work with my CRM?", a: "Yes. We support HubSpot, Salesforce, and Pipedrive today. More integrations coming soon." },
         { q: "How accurate is the AI?", a: "85-90% accuracy out of the box. You always review before it updates your CRM." },
         { q: "What if I speak Spanish/French/German?", a: "Shark transcribes in more than 100 languages, including Spanish, Catalan, Portuguese, Italian and French." },
@@ -409,6 +410,7 @@ export const sharkTranslations = {
       title1: "Preguntas",
       title2: "Frecuentes.",
       items: [
+        { q: "¿Shark es Vocify?", a: "Sí. Vocify ahora se llama Shark: mismo producto, mismo equipo y la misma cuenta." },
         { q: "¿Funciona con mi CRM?", a: "Sí. Soportamos HubSpot, Salesforce y Pipedrive hoy mismo. Próximamente más integraciones." },
         { q: "¿Qué tan precisa es la IA?", a: "85-90% de precisión de serie. Siempre revisas antes de actualizar el CRM." },
         { q: "¿Qué pasa si hablo español/francés/alemán?", a: "Shark transcribe en más de 100 idiomas, incluidos español, catalán, portugués, italiano y francés." },

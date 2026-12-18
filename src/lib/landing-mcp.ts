@@ -22,10 +22,10 @@ export const mcpCopy: Record<Language, McpCopy> = {
   ES: {
     eyebrow: 'MCP',
     badge: 'Acceso anticipado',
-    title: 'Vocify, dentro de',
+    title: 'Shark, dentro de',
     accent: 'tu IA.',
     subtitle:
-      'Conecta Vocify a Claude, Cursor y ChatGPT y pregunta por tus conversaciones, tus cuentas y tu CRM sin salir de la herramienta que ya usas.',
+      'Conecta Shark a Claude, Cursor y ChatGPT y pregunta por tus conversaciones, tus cuentas y tu CRM sin salir de la herramienta que ya usas.',
     cta: 'Pedir acceso',
     tools: [
       { name: 'Claude', desc: 'Pregunta a Claude por tus llamadas y cuentas.' },
@@ -36,7 +36,7 @@ export const mcpCopy: Record<Language, McpCopy> = {
     stepsTitle: 'Conectar es rápido',
     steps: [
       { title: 'Elige tu herramienta', desc: 'Claude, Cursor, ChatGPT u otra compatible con MCP.' },
-      { title: 'Conecta tu cuenta de Vocify', desc: 'Una sola conexión para tu espacio de trabajo.' },
+      { title: 'Conecta tu cuenta de Shark', desc: 'Una sola conexión para tu espacio de trabajo.' },
       { title: 'Pregunta', desc: 'Tus llamadas, cuentas y CRM, a una pregunta de distancia.' },
     ],
     promptsTitle: 'Qué podrás preguntar',
@@ -46,16 +46,16 @@ export const mcpCopy: Record<Language, McpCopy> = {
       'Prepárame la llamada de las 11:30 con Acme.',
       '¿Qué le prometí a Marta en la última conversación?',
     ],
-    closingTitle: 'Tu equipo ya habla con Vocify.',
+    closingTitle: 'Tu equipo ya habla con Shark.',
     closingAccent: 'Ahora tu IA también.',
   },
   EN: {
     eyebrow: 'MCP',
     badge: 'Early access',
-    title: 'Vocify, inside',
+    title: 'Shark, inside',
     accent: 'your AI.',
     subtitle:
-      'Connect Vocify to Claude, Cursor and ChatGPT and ask about your conversations, your accounts and your CRM without leaving the tool you already use.',
+      'Connect Shark to Claude, Cursor and ChatGPT and ask about your conversations, your accounts and your CRM without leaving the tool you already use.',
     cta: 'Request access',
     tools: [
       { name: 'Claude', desc: 'Ask Claude about your calls and accounts.' },
@@ -66,7 +66,7 @@ export const mcpCopy: Record<Language, McpCopy> = {
     stepsTitle: 'Connecting is quick',
     steps: [
       { title: 'Pick your tool', desc: 'Claude, Cursor, ChatGPT or any other MCP-compatible tool.' },
-      { title: 'Connect your Vocify account', desc: 'One connection for your workspace.' },
+      { title: 'Connect your Shark account', desc: 'One connection for your workspace.' },
       { title: 'Ask', desc: 'Your calls, accounts and CRM, one question away.' },
     ],
     promptsTitle: 'What you will be able to ask',
@@ -76,7 +76,7 @@ export const mcpCopy: Record<Language, McpCopy> = {
       'Prep me for the 11:30 call with Acme.',
       'What did I promise Marta in our last conversation?',
     ],
-    closingTitle: 'Your team already talks to Vocify.',
+    closingTitle: 'Your team already talks to Shark.',
     closingAccent: 'Now your AI does too.',
   },
 };

@@ -12,12 +12,13 @@ def _layout(title: str, body_html: str, footer: str = "") -> str:
     <tr><td align="center">
       <table width="100%" style="max-width:560px;background:#FFFFFF;border-radius:12px;padding:40px 32px;">
         <tr><td>
-          <p style="margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#B8956A;">Vocify</p>
+          <p style="margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#1A1A1A;">Shark</p>
           <h1 style="margin:0 0 20px;font-size:22px;font-weight:600;color:#1A1A1A;">{title}</h1>
           {body_html}
           {footer}
         </td></tr>
       </table>
+      <p style="margin:16px 0 0;font-size:12px;color:#8A8A8A;">Shark, formerly Vocify · <a href="https://getshark.io" style="color:#8A8A8A;">getshark.io</a></p>
     </td></tr>
   </table>
 </body>
@@ -40,7 +41,7 @@ def build_invite_email_html(
     invited_by = f" by <strong>{inviter_name}</strong>, your Head of Sales," if inviter_name else ""
     body = f"""
 <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#444;">
-  You've been invited{invited_by} to join <strong>{company_name}</strong> on Vocify{invited_as}.
+  You've been invited{invited_by} to join <strong>{company_name}</strong> on Shark{invited_as}.
   You'll create your own password. Use this same email as your HubSpot or Pipedrive user so your calls and CRM updates assign to you.
 </p>
 <p style="margin:0 0 28px;">
@@ -59,7 +60,7 @@ def build_invite_email_html(
 def build_removed_email_html(*, company_name: str) -> str:
     body = f"""
 <p style="margin:0;font-size:15px;line-height:1.6;color:#444;">
-  Your access to <strong>{company_name}</strong> on Vocify has been removed.
+  Your access to <strong>{company_name}</strong> on Shark has been removed.
   If you think this was a mistake, contact your workspace administrator.
 </p>
 """
@@ -69,7 +70,7 @@ def build_removed_email_html(*, company_name: str) -> str:
 def build_password_reset_email_html(*, reset_url: str, expires_hours: int = 1) -> str:
     body = f"""
 <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#444;">
-  Click the button below to reset your Vocify password.
+  Click the button below to reset your Shark password.
 </p>
 <p style="margin:0 0 28px;">
   <a href="{reset_url}" style="display:inline-block;background:#B8956A;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:6px;font-size:14px;font-weight:600;">
@@ -87,7 +88,7 @@ def build_password_reset_email_html(*, reset_url: str, expires_hours: int = 1) -
 def build_password_changed_email_html() -> str:
     body = """
 <p style="margin:0;font-size:15px;line-height:1.6;color:#444;">
-  Your Vocify password was changed successfully. If you did not make this change, contact support immediately.
+  Your Shark password was changed successfully. If you did not make this change, contact support immediately.
 </p>
 """
     return _layout("Password changed", body)

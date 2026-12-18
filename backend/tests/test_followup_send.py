@@ -196,7 +196,7 @@ def test_display_name_is_sanitized_and_quoted(monkeypatch):
     assert outcome["ok"] is True
     # <, >, ", , and ; are stripped (they could break out of the display-name/address pair
     # or inject another address), and the whole name is quoted.
-    assert captured["from_email"] == '"Lucía admin@evil.com Pérez vía Vocify" <hello@getvocify.com>'
+    assert captured["from_email"] == '"Lucía admin@evil.com Pérez vía Shark" <hello@getvocify.com>'
 
 
 def test_subject_crlf_is_collapsed_to_one_line(monkeypatch):

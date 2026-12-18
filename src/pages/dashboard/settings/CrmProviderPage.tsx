@@ -19,15 +19,15 @@ import { CRM_LABEL, CRM_PROVIDERS, isLiveCrmId } from "./crmProviders";
 /** What each CRM's settings do, in the words this page has always used for it. */
 const HOW_IT_WORKS: Record<string, { manage: string; read: string }> = {
   hubspot: {
-    manage: "What happens after a call, what Vocify creates in HubSpot and what it writes there.",
+    manage: "What happens after a call, what Shark creates in HubSpot and what it writes there.",
     read: "Workspace settings. Ask an admin to change them.",
   },
   salesforce: {
-    manage: "Default stage, fields AI may fill, and whether Vocify writes after processing — or waits for Approve.",
+    manage: "Default stage, fields AI may fill, and whether Shark writes after processing — or waits for Approve.",
     read: "Workspace field mapping. Ask an admin to change it.",
   },
   pipedrive: {
-    manage: "What happens after a call, what Vocify creates in Pipedrive and what it writes there.",
+    manage: "What happens after a call, what Shark creates in Pipedrive and what it writes there.",
     read: "Workspace settings. Ask an admin to change them.",
   },
 };

@@ -174,7 +174,7 @@ async def send_followup_email(
     if client is None:
         return {"ok": False, "error": "resend_not_configured"}
     safe_name = _sanitize_display_name(rep_name) if rep_name else ""
-    display = f"{safe_name} vía Vocify" if safe_name else "Vocify"
+    display = f"{safe_name} vía Shark" if safe_name else "Shark"
     from_email = get_resend_from_email(f'"{display}"')
     try:
         result = await client.send_email(

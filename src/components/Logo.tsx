@@ -1,38 +1,23 @@
+import SharkLogo from "@/components/landing/shark/SharkLogo";
+
 interface LogoProps {
   className?: string;
   size?: "sm" | "md" | "lg";
-  /** On a dark surface the dark wordmark would vanish: keep the bubble as drawn and turn only the wordmark white. */
+  /** On a dark surface the wordmark turns white. */
   onDark?: boolean;
 }
 
-/** In logo_transparent.png the bubble ends at about 39% of the width and the wordmark starts at about 44%. */
-const BUBBLE_END = "41%";
-
+/** The Shark wordmark (formerly Vocify), drawn in the text colour so it follows light and dark themes. */
 const Logo = ({ className = "", size = "md", onDark = false }: LogoProps) => {
   const sizeClasses = {
-    sm: "h-6",
-    md: "h-10",
-    lg: "h-14",
+    sm: "h-5",
+    md: "h-6",
+    lg: "h-8",
   };
-  const src = "/icons/logo_transparent.png";
-  const imgClass = `${sizeClasses[size]} w-auto object-contain`;
 
   return (
-    <div className={`flex items-center ${className}`}>
-      {onDark ? (
-        <span className="relative inline-flex" role="img" aria-label="Vocify">
-          <img src={src} alt="" className={imgClass} style={{ clipPath: `inset(0 calc(100% - ${BUBBLE_END}) 0 0)` }} />
-          <img
-            src={src}
-            alt=""
-            aria-hidden
-            className={`${imgClass} absolute inset-0 brightness-0 invert`}
-            style={{ clipPath: `inset(0 0 0 ${BUBBLE_END})` }}
-          />
-        </span>
-      ) : (
-        <img src={src} alt="Vocify" className={imgClass} />
-      )}
+    <div className={`flex items-center ${onDark ? "text-white" : "text-foreground"} ${className}`}>
+      <SharkLogo className={sizeClasses[size]} />
     </div>
   );
 };
