@@ -202,8 +202,8 @@ export function isVocifySessionError(error) {
 }
 
 export const CALL_ERROR_TOKEN_STALE = 'La sesión de llamada caducó. Pulsa Llamar otra vez.';
-export const CALL_ERROR_EXTENSION_RESTARTED = 'Vocify se reinició. Pulsa Llamar otra vez.';
-export const CALL_ERROR_SESSION = 'Tu sesión de Vocify caducó. Recarga la extensión.';
+export const CALL_ERROR_EXTENSION_RESTARTED = 'Shark se reinició. Pulsa Llamar otra vez.';
+export const CALL_ERROR_SESSION = 'Tu sesión de Shark caducó. Recarga la extensión.';
 export const CALL_ERROR_START = 'No se pudo iniciar la llamada.';
 export const CALL_ERROR_TOKEN_FETCH = 'No se pudo obtener el token de llamada.';
 

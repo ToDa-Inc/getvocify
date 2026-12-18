@@ -3945,7 +3945,7 @@ async function startOutboundCall(raw) {
       const section = document.getElementById('call-section');
       if (section) section.hidden = false;
       status.hidden = false;
-      status.textContent = userFacingCallError(err) || 'Vocify se reinició. Pulsa Llamar otra vez.';
+      status.textContent = userFacingCallError(err) || 'Shark se reinició. Pulsa Llamar otra vez.';
       status.classList.remove('call-status-muted');
     }
     return;

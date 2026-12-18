@@ -353,19 +353,19 @@ function updateState(newState) {
  */
 function openExtensionUI() {
   if (!chrome.sidePanel?.open) {
-    showNotification('Vocify', 'Click the extension icon in the toolbar to open.');
+    showNotification('Shark', 'Click the extension icon in the toolbar to open.');
     return;
   }
 
   if (lastActiveTabId != null) {
     chrome.sidePanel.open({ tabId: lastActiveTabId }).catch((err) => {
       console.warn('[BG] Side panel open failed:', err);
-      showNotification('Vocify', 'Click the extension icon to open.');
+      showNotification('Shark', 'Click the extension icon to open.');
     });
     return;
   }
 
-  showNotification('Vocify', 'Focus a tab and try again.');
+  showNotification('Shark', 'Focus a tab and try again.');
 }
 
 
@@ -416,7 +416,7 @@ function showNotification(title, message) {
   chrome.notifications.create('', {
     type: 'basic',
     iconUrl: '/icons/icon48.png',
-    title: title || 'Vocify',
+    title: title || 'Shark',
     message: message || '',
     priority: 2
   });
@@ -530,11 +530,11 @@ async function loadPageSessionContext(tab, user) {
 async function startRecording() {
   if (state.isRecording) return;
   if (state.call?.state && state.call.state !== CALL_STATES.IDLE) {
-    showNotification('Vocify Copilot', strings(listenUiLang).memoHangUpFirst);
+    showNotification('Shark', strings(listenUiLang).memoHangUpFirst);
     return;
   }
   if (state.isCopilotListening) {
-    showNotification('Vocify Copilot', strings(listenUiLang).memoStopListeningFirst);
+    showNotification('Shark', strings(listenUiLang).memoStopListeningFirst);
     return;
   }
   clearCallWatch();
@@ -597,7 +597,7 @@ async function stopRecording() {
 
 async function handleToggleRecording() {
   if (state.isCopilotListening) {
-    showNotification('Vocify Copilot', strings(listenUiLang).memoStopListeningFirst);
+    showNotification('Shark', strings(listenUiLang).memoStopListeningFirst);
     return;
   }
   if (state.isRecording) {
@@ -871,7 +871,7 @@ function failListen(reason) {
     assistEnabled: false,
     copilotError: message,
   });
-  showNotification('Vocify Copilot', message);
+  showNotification('Shark', message);
   return { error: message, reason };
 }
 
@@ -1460,7 +1460,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       updateState({ isRecording: false, status: 'idle' });
       if (message.openSetup) {
         chrome.tabs.create({ url: chrome.runtime.getURL('setup.html') });
-        showNotification('Microphone access', 'Allow the microphone on the Vocify page, then record again.');
+        showNotification('Microphone access', 'Allow the microphone on the Shark page, then record again.');
       } else {
         showNotification('Recording Error', message.error);
       }
@@ -2116,7 +2116,7 @@ function fetchRecordingsIfNeeded(ctx, { force = false } = {}) {
       }
       recordingsKey = key;
       const reconnect = isCrmReconnectError(e)
-        ? 'HubSpot login expired. Reconnect HubSpot in Vocify → Integrations, then try again.'
+        ? 'HubSpot login expired. Reconnect HubSpot in Shark → Integrations, then try again.'
         : null;
       updateState({ recordings: [], recordingsLoading: false, recordingsError: reconnect });
     });
