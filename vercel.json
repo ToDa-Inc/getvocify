@@ -1,9 +1,334 @@
 {
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/",
+      "permanent": true
+    },
+    {
+      "source": "/en",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/en",
+      "permanent": true
+    },
+    {
+      "source": "/shark",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/",
+      "permanent": true
+    },
+    {
+      "source": "/shark/en",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/en",
+      "permanent": true
+    },
+    {
+      "source": "/privacy",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/about",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/about",
+      "permanent": true
+    },
+    {
+      "source": "/blog",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/blog",
+      "permanent": true
+    },
+    {
+      "source": "/terms",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/terms",
+      "permanent": true
+    },
+    {
+      "source": "/docs",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/docs",
+      "permanent": true
+    },
+    {
+      "source": "/docs/hubspot",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/docs/hubspot",
+      "permanent": true
+    },
+    {
+      "source": "/support",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/support",
+      "permanent": true
+    },
+    {
+      "source": "/mcp",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/mcp",
+      "permanent": true
+    },
+    {
+      "source": "/download",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/download",
+      "permanent": true
+    },
+    {
+      "source": "/teams/:slug",
+      "has": [
+        {
+          "type": "host",
+          "value": "getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/teams/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/",
+      "permanent": true
+    },
+    {
+      "source": "/en",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/en",
+      "permanent": true
+    },
+    {
+      "source": "/shark",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/",
+      "permanent": true
+    },
+    {
+      "source": "/shark/en",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/en",
+      "permanent": true
+    },
+    {
+      "source": "/privacy",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/about",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/about",
+      "permanent": true
+    },
+    {
+      "source": "/blog",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/blog",
+      "permanent": true
+    },
+    {
+      "source": "/terms",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/terms",
+      "permanent": true
+    },
+    {
+      "source": "/docs",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/docs",
+      "permanent": true
+    },
+    {
+      "source": "/docs/hubspot",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/docs/hubspot",
+      "permanent": true
+    },
+    {
+      "source": "/support",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/support",
+      "permanent": true
+    },
+    {
+      "source": "/mcp",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/mcp",
+      "permanent": true
+    },
+    {
+      "source": "/download",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/download",
+      "permanent": true
+    },
+    {
+      "source": "/teams/:slug",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.getvocify.com"
+        }
+      ],
+      "destination": "https://getshark.io/teams/:slug",
+      "permanent": true
+    }
+  ],
   "rewrites": [
-    { "source": "/download/windows", "destination": "/api/download-windows" },
-    { "source": "/download/mac", "destination": "/api/download-mac" },
-    { "source": "/contenido", "destination": "/contenido/index.html" },
-    { "source": "/contenido/", "destination": "/contenido/index.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/download/windows",
+      "destination": "/api/download-windows"
+    },
+    {
+      "source": "/download/mac",
+      "destination": "/api/download-mac"
+    },
+    {
+      "source": "/contenido",
+      "destination": "/contenido/index.html"
+    },
+    {
+      "source": "/contenido/",
+      "destination": "/contenido/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }
