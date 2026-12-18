@@ -326,7 +326,7 @@ def test_a_rep_cannot_let_an_app_edit(server):
 def test_an_app_connected_before_edit_access_existed_stays_read_only_and_says_where_to_allow_edits(mcp_client, oauth_token_for):
     token = oauth_token_for(MANAGER)  # a grant with no `write`
     text = refused(mcp_client, token, "save_call_type", {"sales_motion_key": "discovery"})
-    assert "Claude is connected to Vocify read-only" in text and "Allow edits" in text
+    assert "Claude is connected to Shark read-only" in text and "Allow edits" in text
     assert "/dashboard/settings/agents" in text and "No need to reconnect" in text
 
 

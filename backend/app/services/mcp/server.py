@@ -42,11 +42,11 @@ from app.services.playbooks.versions import can_publish
 logger = logging.getLogger(__name__)
 
 INSTRUCTIONS = (
-    "Vocify captures a sales team's calls, meetings, visits and voice notes and prepares each one as a record: "
+    "Shark captures a sales team's calls, meetings, visits and voice notes and prepares each one as a record: "
     "summary, commitments, objections with the playbook's approved answer, outcome, and coaching against the "
-    "team's own playbook. You see what the signed-in user sees in Vocify: a rep their own interactions, a "
+    "team's own playbook. You see what the signed-in user sees in Shark: a rep their own interactions, a "
     "manager their team. Start with list_interactions to find interactions and get_interaction to read one. "
-    "For coaching numbers use get_coaching; they match the Vocify dashboard. Use ask_vocify only for a "
+    "For coaching numbers use get_coaching; they match the Shark dashboard. Use ask_vocify only for a "
     "question across many interactions that the other tools cannot answer directly. "
     "Owners and admins who connected with edit access can also set the company up: get_setup reads the playbooks, "
     "company knowledge, offer and settings; save_call_type, save_playbook_draft, save_playbook_conduct and "
@@ -60,7 +60,7 @@ _READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 _EDIT = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
 _LIFECYCLE = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False)
 _LIVE = (
-    " It changes the setup Vocify coaches, scores and assists every rep's calls with."
+    " It changes the setup Shark coaches, scores and assists every rep's calls with."
 )
 def _read_only_message(credential: Optional[str]) -> str:
     """What the agent tells the user when a setup tool is refused for a read-only connection: one step, no reinstall."""
@@ -68,18 +68,18 @@ def _read_only_message(credential: Optional[str]) -> str:
     if credential and credential.startswith("oauth:"):
         app = credential.split(":", 1)[1] or "this app"
         return (
-            f"{app} is connected to Vocify read-only, so it cannot edit the setup yet. Turn on \"Allow edits\" for "
-            f"{app} in Vocify → Settings → AI agents ({page}). No need to reconnect: it works within a minute. "
+            f"{app} is connected to Shark read-only, so it cannot edit the setup yet. Turn on \"Allow edits\" for "
+            f"{app} in Shark → Settings → AI agents ({page}). No need to reconnect: it works within a minute. "
             "Then ask again."
         )
     return (
-        "This Vocify API key is read-only, so it cannot edit the setup. An owner or admin can make a key with edit "
-        f"access in Vocify → Settings → AI agents ({page}); the old key stops working when the new one is made."
+        "This Shark API key is read-only, so it cannot edit the setup. An owner or admin can make a key with edit "
+        f"access in Shark → Settings → AI agents ({page}); the old key stops working when the new one is made."
     )
 
 
 _NOT_AN_EDITOR = (
-    "Only owners and admins of this Vocify workspace can change its setup (playbooks, company, offer, settings). "
+    "Only owners and admins of this Shark workspace can change its setup (playbooks, company, offer, settings). "
     "Ask one of them to make the change, or to give you that role."
 )
 
@@ -104,7 +104,7 @@ async def _call(tool: str, work: Callable[[Any, Any, Any], Awaitable[Any]], *, w
     company_id = None
     try:
         if not user_id:
-            raise AccessDenied("Not signed in to Vocify. Reconnect with your API key or sign in again.")
+            raise AccessDenied("Not signed in to Shark. Reconnect with your API key or sign in again.")
         supabase = _supabase()
         membership = await anyio.to_thread.run_sync(access.require_membership, supabase, user_id)
         company_id = membership.company_id
@@ -120,7 +120,7 @@ async def _call(tool: str, work: Callable[[Any, Any, Any], Awaitable[Any]], *, w
         raise ToolError(str(error)) from error
     except ScopeError as error:
         outcome = "forbidden"
-        raise ToolError("That is outside what your Vocify role can see. Managers see their team; reps see their own.") from error
+        raise ToolError("That is outside what your Shark role can see. Managers see their team; reps see their own.") from error
     except interactions.BadInput as error:
         outcome = "bad_input"
         raise ToolError(str(error)) from error
@@ -136,7 +136,7 @@ async def _call(tool: str, work: Callable[[Any, Any, Any], Awaitable[Any]], *, w
     except Exception as error:
         outcome = "crash"
         logger.exception("mcp tool %s failed", tool)
-        raise ToolError("Vocify hit an internal error on this request. Try again in a moment.") from error
+        raise ToolError("Shark hit an internal error on this request. Try again in a moment.") from error
     finally:
         logger.info(
             "mcp tool %s %s",
@@ -170,7 +170,7 @@ Period = Literal["week", "month", "last_30", "quarter"]
 def build_server() -> MCPServer:
     server = MCPServer(
         name="vocify",
-        title="Vocify",
+        title="Shark",
         instructions=INSTRUCTIONS,
         website_url="https://getvocify.com",
         token_verifier=access.VocifyTokenVerifier(),
@@ -224,7 +224,7 @@ def build_server() -> MCPServer:
         description=(
             "One interaction's full record: summary, contact and deal, outcome, commitments with due dates, next "
             "steps, objections with the rep's response and the playbook's approved answer, competitors, coaching "
-            "(score, what went well, what to fix), quotes with timestamps, CRM ids and a link to Vocify. Set "
+            "(score, what went well, what to fix), quotes with timestamps, CRM ids and a link to Shark. Set "
             "include_transcript only when you need the exact words; a long transcript comes in pages of about 12,000 "
             "characters: pass transcript.next_cursor as transcript_cursor for the next page (later pages return only the transcript)."
         ),
@@ -247,7 +247,7 @@ def build_server() -> MCPServer:
     @server.tool(
         title="Get coaching",
         description=(
-            "Coaching against the team's own playbook, with the same numbers as the Vocify dashboard. scope=me: the "
+            "Coaching against the team's own playbook, with the same numbers as the Shark dashboard. scope=me: the "
             "user's own week (focus step, each step's rate vs last week and the team median, conversion). scope=team "
             "(managers): playbook adherence and its change, whether following the playbook reaches the goal, "
             "activity, each rep's focus and top objections; pass user_id for one rep."
@@ -279,9 +279,9 @@ def build_server() -> MCPServer:
         return await _call("get_coaching", work)
 
     @server.tool(
-        title="Ask Vocify",
+        title="Ask Shark",
         description=(
-            "Ask Vocify's own assistant a question in plain language, for answers across many interactions or the "
+            "Ask Shark's own assistant a question in plain language, for answers across many interactions or the "
             "CRM (e.g. 'top objections this month across the team', 'connect rate in September vs August'). It "
             "answers with the dashboard's numbers and cites the interactions it used. Read-only. Slower and limited "
             "per day: prefer list_interactions, get_interaction and get_coaching when they can answer. If it returns "
@@ -295,7 +295,7 @@ def build_server() -> MCPServer:
         async def work(supabase, membership, actor):
             text = question.strip()
             if not text:
-                raise interactions.BadInput("question is empty. Ask Vocify something, e.g. 'top objections this month'.")
+                raise interactions.BadInput("question is empty. Ask Shark something, e.g. 'top objections this month'.")
             if len(text) > 4000:
                 raise interactions.BadInput(f"question is {len(text)} characters; the limit is 4000. Shorten it.")
             return await ask_runs.ask(membership, text, supabase)
@@ -303,7 +303,7 @@ def build_server() -> MCPServer:
         return await _call("ask_vocify", work)
 
     @server.tool(
-        title="Get Ask Vocify result",
+        title="Get Ask Shark result",
         description="The answer to an ask_vocify question that returned status=running. Poll every ~15 seconds.",
         annotations=_READ,
     )
@@ -320,7 +320,7 @@ def build_server() -> MCPServer:
     @server.tool(
         title="Get setup",
         description=(
-            "Read the company's setup in Vocify. Without sales_motion_key: every call type (playbook) with its "
+            "Read the company's setup in Shark. Without sales_motion_key: every call type (playbook) with its "
             "state (published, draft, paused) and rule, Vuestra empresa (company knowledge: ICP, personas, value "
             "story, proof, competitors, pricing...), the offer (Settings → Offer) and the company settings. With "
             "sales_motion_key: that call type's playbook as a manager edits it (the pending draft if there is one, "
@@ -343,8 +343,8 @@ def build_server() -> MCPServer:
         title="Save call type",
         description=(
             "Create a call type (a kind of conversation with its own playbook) or change one: its name, channels, "
-            "the sentence Vocify recognises it by, and applies_to (when it applies: role, channels, contact "
-            "new|contacted|inbound|any, CRM deal stages). A new key from Vocify's catalog (discovery, inbound, "
+            "the sentence Shark recognises it by, and applies_to (when it applies: role, channels, contact "
+            "new|contacted|inbound|any, CRM deal stages). A new key from Shark's catalog (discovery, inbound, "
             "demo, closing...) starts from the catalog's rule. These changes apply at once, not as a draft, like "
             "in the dashboard." + _LIVE + " Owners and admins only."
         ),
@@ -433,9 +433,9 @@ def build_server() -> MCPServer:
     @server.tool(
         title="Save «Cómo trabajamos»",
         description=(
-            "Edit how the company conducts one call type, which Vocify's live assistant reads to decide what to "
+            "Edit how the company conducts one call type, which Shark's live assistant reads to decide what to "
             "suggest: goal (what the call is for), also_good (other good outcomes), stop_when, criteria (up to 8 "
-            "lines 'cuando… → …'), core (named blocks: how Vocify decides in any moment) and situations (a moment: "
+            "lines 'cuando… → …'), core (named blocks: how Shark decides in any moment) and situations (a moment: "
             "when, do, example, avoid). A part you leave out keeps what is stored; a list you send replaces that "
             "list. It applies to the next call at once: it has no draft, like in the dashboard." + _LIVE
             + " Owners and admins only."
@@ -461,7 +461,7 @@ def build_server() -> MCPServer:
     @server.tool(
         title="Update company",
         description=(
-            "Edit what Vocify knows about the company, for every call type at once. It is context for live help, "
+            "Edit what Shark knows about the company, for every call type at once. It is context for live help, "
             "briefs, follow-ups and Ask; it never scores a call. knowledge: Vuestra empresa, by section; each section "
             "sent replaces that section, the others stay (a list keeps up to 30 items and 300 characters per field, a text 1500; "
             "anything cut comes back in `trimmed`, so check it). Sections: icp (who the ideal customer is), bad_fit (who is "

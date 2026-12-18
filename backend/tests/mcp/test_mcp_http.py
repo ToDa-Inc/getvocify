@@ -132,7 +132,7 @@ def test_a_manager_sees_the_team_and_can_narrow_to_one_rep(mcp_client, key_for):
 
 def test_a_rep_asking_for_a_teammate_is_refused_not_given_empty_data(mcp_client, key_for):
     is_error, text = call(mcp_client, key_for(REP), "list_interactions", {"rep_id": TEAMMATE})
-    assert is_error and "outside what your Vocify role can see" in text
+    assert is_error and "outside what your Shark role can see" in text
 
 
 def test_a_rep_cannot_open_a_teammates_interaction(mcp_client, key_for):
