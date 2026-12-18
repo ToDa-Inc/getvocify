@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://getshark.io/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://getshark.io/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://getshark.io/en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://getshark.io/" />
+  </url>
+  <url>
+    <loc>https://getshark.io/en</loc>
+    <lastmod>2026-12-18</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://getshark.io/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://getshark.io/en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://getshark.io/" />
+  </url>
+  <url>
+    <loc>https://getshark.io/teams/sdrs</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/teams/account-executives</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/teams/sales-managers</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/teams/field-reps</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/teams/revops</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/mcp</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/download</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/docs</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/docs/hubspot</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/support</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/about</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/blog</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/privacy</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://getshark.io/terms</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+</urlset>

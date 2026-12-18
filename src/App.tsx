@@ -62,7 +62,7 @@ import { LanguageProvider } from "@/lib/i18n";
 import { AuthProvider, useAuth } from "@/features/auth";
 import { Navigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
-import { isLandingDomain, isLandingPath, isSharkDomain, APP_URL } from "@/lib/app-url";
+import { isLandingDomain, isLandingPath, isSharkDomain, canonicalLandingUrl, APP_URL } from "@/lib/app-url";
 import { sessionGateView } from "@/lib/auth-session";
 import { VocifyLoader } from "@/components/ui/vocify-loader";
 
@@ -70,6 +70,42 @@ import { VocifyLoader } from "@/components/ui/vocify-loader";
 const MovedTo = ({ pathname }: { pathname: string }) => {
   const { search, hash } = useLocation();
   return <Navigate to={{ pathname, search, hash }} replace />;
+};
+
+/** What search engines read for this address: its own canonical on getshark.io, the ES/EN pair on the home page,
+ *  and noindex for the app (app.getvocify.com) and any page that is not part of the public site. */
+const SearchTags = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const head = document.head;
+    const canonical = isLandingDomain() ? canonicalLandingUrl(pathname) : null;
+    const link = head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (link && canonical) link.href = canonical;
+    const ogUrl = head.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+    if (ogUrl && canonical) ogUrl.content = canonical;
+    const home = canonical === "https://getshark.io/" || canonical === "https://getshark.io/en";
+    head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((alt) => alt.remove());
+    if (home) {
+      for (const [lang, href] of [["es", "https://getshark.io/"], ["en", "https://getshark.io/en"], ["x-default", "https://getshark.io/"]]) {
+        const alt = document.createElement("link");
+        alt.rel = "alternate";
+        alt.hreflang = lang;
+        alt.href = href;
+        head.appendChild(alt);
+      }
+    }
+    const rule = canonical ? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" : "noindex, nofollow";
+    for (const name of ["robots", "googlebot"]) {
+      let meta = head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
+      if (!meta) {
+        meta = document.createElement("meta");
+        meta.name = name;
+        head.appendChild(meta);
+      }
+      meta.content = rule;
+    }
+  }, [pathname]);
+  return null;
 };
 
 /** Redirects getvocify.com/login, /dashboard, etc. → app.getvocify.com */
@@ -168,6 +204,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <LandingDomainRedirect />
+          <SearchTags />
           <Routes>
             <Route path="/" element={isSharkDomain() ? sharkPage : <Index />} />
             {PlaybookAssistantPreview ? (

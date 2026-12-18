@@ -76,3 +76,11 @@ const LANDING_PATHS = [
 export function isLandingPath(path: string): boolean {
   return LANDING_PATHS.includes(path);
 }
+
+/** The public address search engines should index for a landing path: on getshark.io, with the old /shark paths
+ *  folded into the home page. Null for anything that is not a landing page (the app). */
+export function canonicalLandingUrl(path: string): string | null {
+  if (!isLandingPath(path)) return null;
+  const folded = path === "/shark" ? "/" : path === "/shark/en" ? "/en" : path;
+  return `https://getshark.io${folded}`;
+}
