@@ -273,7 +273,7 @@ const SYSTEM_SETTINGS = "/dashboard/settings/system";
 class PermissionMissing extends Error {}
 
 /** The Vocify call's source on its memo draft: always a phone call. */
-const VOCIFY_CALL_SOURCE: CallSourceInfo = { name: "Vocify", kind: "call" };
+const VOCIFY_CALL_SOURCE: CallSourceInfo = { name: "Shark", kind: "call" };
 /** The island's search for, and pick of, who the recording is with (desktop controller `recordingContact`). */
 const CONTACT_COMMAND = "contact:";
 
@@ -1041,7 +1041,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
       // The update could not be read: the card cannot show what a save would write, so it never saves blind.
       const unread = !preview && memo.status === "pending_review";
       const crm = unread
-        ? { stage: "review" as const, changes: [], canApprove: false, note: "Couldn't load the update. Review it in Vocify" }
+        ? { stage: "review" as const, changes: [], canApprove: false, note: "Couldn't load the update. Review it in Shark" }
         : namesCheck(crmFor(memo, proposed), contactId ? memo.heardName : null, preview?.selected_contact?.name);
       current.crm = crm;
       showPostCall({
@@ -1092,7 +1092,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
         memo = null;
       }
       if (!memo) {
-        showPostCall({ stage: "review", note: "Still writing. Open it in Vocify" });
+        showPostCall({ stage: "review", note: "Still writing. Open it in Shark" });
         return;
       }
 
@@ -1294,7 +1294,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
         const isMac = desktopPlatform() === "darwin";
         const unsent = bridge?.drafts
           ? `Couldn't send the meeting. It's saved on this ${isMac ? "Mac" : "computer"}.`
-          : "Couldn't send the meeting. Retry before closing Vocify.";
+          : "Couldn't send the meeting. Retry before closing Shark.";
         // An island that does not keep the list says it itself; one that does shows the failed line, and a recording on the way is not interrupted.
         if (phaseRef.current === "idle") bridge?.shell.setState({ finish: { step: "failed", message: unsent } });
         fail(unsent);
@@ -1362,7 +1362,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
               }
             } catch {
               const crm = current.state.crm ?? "the CRM";
-              fail({ stage: "review", canApprove: false, undoUntil: undefined, note: `Couldn't update ${crm}. Review it in Vocify` });
+              fail({ stage: "review", canApprove: false, undoUntil: undefined, note: `Couldn't update ${crm}. Review it in Shark` });
             }
           };
           current.pendingWrite = () => void write();
@@ -1419,7 +1419,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
           } catch {
             if (current.run.cancelled || postCallRef.current !== current) return;
             // Vocify's review reads it again from the memo, whichever step failed.
-            showPostCall({ stage: "review", canApprove: false, changes: [], note: "Couldn't load the update for this contact. Review it in Vocify" });
+            showPostCall({ stage: "review", canApprove: false, changes: [], note: "Couldn't load the update for this contact. Review it in Shark" });
           }
           return;
         }
@@ -1522,7 +1522,7 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
         const next = afterCallPoll(summary, since, Date.now());
         if (!next.interval) {
           bridge?.shell.setState({
-            finish: { step: "failed", message: "Still processing the call. It will show up in Vocify." },
+            finish: { step: "failed", message: "Still processing the call. It will show up in Shark." },
           });
           failJob(callSid);
           return;
@@ -1717,22 +1717,22 @@ export function DesktopMeetingProvider({ children }: { children: ReactNode }) {
       if (!call) {
         const perm = await bridge.permissions.status();
         if (normalizePermissionStatus(perm.microphone) !== "authorized") {
-          throw new PermissionMissing("Vocify can't use your microphone. Allow it in Settings › System, then record again.");
+          throw new PermissionMissing("Shark can't use your microphone. Allow it in Settings › System, then record again.");
         }
         if (normalizePermissionStatus(perm.systemAudio) !== "authorized") {
-          throw new PermissionMissing("Vocify can't hear call audio. Allow it in Settings › System, then record again.");
+          throw new PermissionMissing("Shark can't hear call audio. Allow it in Settings › System, then record again.");
         }
       }
 
       const systemAudioError = (reason?: string) => {
         const isMac = desktopPlatform() === "darwin";
         if (reason === "needs_restart" && isMac) {
-          return new PermissionMissing("Call audio is on but Vocify needs a restart. Quit (⌘Q) and reopen, then record again.");
+          return new PermissionMissing("Call audio is on but Shark needs a restart. Quit (⌘Q) and reopen, then record again.");
         }
         if (!isMac) {
-          return new PermissionMissing("Vocify couldn't capture call audio. Check a speaker or headset is connected, then record again.");
+          return new PermissionMissing("Shark couldn't capture call audio. Check a speaker or headset is connected, then record again.");
         }
-        return new PermissionMissing("macOS didn't hand Vocify the call's audio. Follow the steps in Settings › System, then record again.");
+        return new PermissionMissing("macOS didn't hand Shark the call's audio. Follow the steps in Settings › System, then record again.");
       };
 
       // The live service takes no session of its own: a ticket from the API, valid for the day.

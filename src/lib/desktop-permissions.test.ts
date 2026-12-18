@@ -113,6 +113,6 @@ describe("CRM tab permission", () => {
 
   it("says what it is for", () => {
     assert.equal(permissionCopy("crmTabs").enableLabel, "Read your CRM tab");
-    assert.equal(permissionCopy("crmTabs").enableBody, "So Vocify can call the contact you have open.");
+    assert.equal(permissionCopy("crmTabs").enableBody, "So Shark can call the contact you have open.");
   });
 });

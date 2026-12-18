@@ -23,7 +23,7 @@ export interface DownloadCopy {
 
 export const downloadCopy: Record<Language, DownloadCopy> = {
   EN: {
-    title: 'Vocify for',
+    title: 'Shark for',
     accent: 'desktop.',
     subtitle: 'The call island and call capture, on your computer. Pick your system.',
     forYou: 'Your computer',
@@ -37,7 +37,7 @@ export const downloadCopy: Record<Language, DownloadCopy> = {
       name: 'Mac',
       req: 'macOS 14.2 or later, Apple Silicon or Intel',
       cta: 'Download for Mac',
-      note: 'Drag Vocify to Applications and open it. If macOS says it can\'t verify it, click Done, then System Settings › Privacy & Security › Open Anyway.',
+      note: 'On your Mac the app is still called Vocify. Drag Vocify to Applications and open it. If macOS says it can\'t verify it, click Done, then System Settings › Privacy & Security › Open Anyway.',
     },
     macSteps: {
       title: 'Your download has started. Two clicks and you\'re in.',
@@ -56,12 +56,12 @@ export const downloadCopy: Record<Language, DownloadCopy> = {
       ],
       path: ['System Settings', 'Privacy & Security', 'Security'],
       openSettings: 'Open Privacy & Security',
-      after: 'Vocify opens. Allow the microphone and the call audio, and from then on it opens normally and updates itself.',
+      after: 'Shark opens. Allow the microphone and the call audio, and from then on it opens normally and updates itself.',
     },
     help: 'Need help installing it? Write to',
   },
   ES: {
-    title: 'Vocify para',
+    title: 'Shark para',
     accent: 'escritorio.',
     subtitle: 'La isla de llamadas y la captura de llamadas, en tu ordenador. Elige tu sistema.',
     forYou: 'Tu ordenador',
@@ -75,7 +75,7 @@ export const downloadCopy: Record<Language, DownloadCopy> = {
       name: 'Mac',
       req: 'macOS 14.2 o posterior, Apple Silicon o Intel',
       cta: 'Descargar para Mac',
-      note: 'Arrastra Vocify a Aplicaciones y ábrela. Si macOS dice que no puede verificarla, cierra el aviso y ve a Ajustes del Sistema › Privacidad y seguridad › Abrir igualmente.',
+      note: 'En tu Mac la app aún se llama Vocify. Arrastra Vocify a Aplicaciones y ábrela. Si macOS dice que no puede verificarla, cierra el aviso y ve a Ajustes del Sistema › Privacidad y seguridad › Abrir igualmente.',
     },
     macSteps: {
       title: 'La descarga ha empezado. Dos clics y listo.',
@@ -94,7 +94,7 @@ export const downloadCopy: Record<Language, DownloadCopy> = {
       ],
       path: ['Ajustes del Sistema', 'Privacidad y seguridad', 'Seguridad'],
       openSettings: 'Abrir Privacidad y seguridad',
-      after: 'Vocify se abre. Permite el micrófono y el audio de la llamada, y a partir de ahí se abre sola y se actualiza sola.',
+      after: 'Shark se abre. Permite el micrófono y el audio de la llamada, y a partir de ahí se abre sola y se actualiza sola.',
     },
     help: '¿Ayuda para instalarla? Escribe a',
   },

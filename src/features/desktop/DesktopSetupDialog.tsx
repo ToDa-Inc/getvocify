@@ -65,13 +65,13 @@ export function DesktopSetupDialog() {
         <div className="text-left">
           <p className={THEME_TOKENS.typography.capsLabel}>Set up this Mac</p>
           <DialogTitle className="text-xl font-semibold tracking-tight text-foreground mt-1">
-            {allSet ? "You're set" : ready ? "Call from the island" : "Let Vocify hear your calls"}
+            {allSet ? "You're set" : ready ? "Call from the island" : "Let Shark hear your calls"}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground mt-1">
             {allSet
               ? "Both sides of your next call will be recorded."
               : ready
-                ? "Let Vocify see the CRM contact you have open, so you can call them from the island."
+                ? "Let Shark see the CRM contact you have open, so you can call them from the island."
                 : "Your mic records you. System audio records the other side of Zoom, Meet and Teams."}
           </DialogDescription>
         </div>

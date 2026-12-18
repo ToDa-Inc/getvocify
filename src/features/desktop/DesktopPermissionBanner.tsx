@@ -25,8 +25,8 @@ export function DesktopPermissionBanner() {
   const callOff = isMac && snapshot.systemAudio !== "authorized";
   const what = micOff && callOff ? "your mic and call audio" : micOff ? "your mic" : "call audio";
   const text = callBroken
-    ? "macOS isn't handing Vocify the call's audio, so recordings will miss the other side."
-    : `Vocify can't use ${what}, so recordings will miss it.`;
+    ? "macOS isn't handing Shark the call's audio, so recordings will miss the other side."
+    : `Shark can't use ${what}, so recordings will miss it.`;
 
   return (
     <div className="flex items-center gap-2 border-b border-border/60 bg-warning/10 px-6 py-2 text-xs md:px-8" role="status">

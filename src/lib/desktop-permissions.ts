@@ -75,7 +75,7 @@ export function permissionCopy(type: DesktopPermissionType): {
     return {
       enableLabel: "Read your CRM tab",
       enabledLabel: "CRM tab",
-      enableBody: "So Vocify can call the contact you have open.",
+      enableBody: "So Shark can call the contact you have open.",
       enabledBody: "Ready.",
     };
   }
@@ -86,7 +86,7 @@ export function permissionCopy(type: DesktopPermissionType): {
     return {
       enableLabel: "Microphone",
       enabledLabel: "Microphone",
-      enableBody: "Vocify records your voice as You.",
+      enableBody: "Shark records your voice as You.",
       enabledBody: "Ready.",
     };
   }
@@ -96,7 +96,7 @@ export function permissionCopy(type: DesktopPermissionType): {
     return {
       enableLabel: "Meeting audio",
       enabledLabel: "Meeting audio",
-      enableBody: "So Vocify hears Zoom, Meet, and Teams as Them. Your screen is not saved.",
+      enableBody: "So Shark hears Zoom, Meet, and Teams as Them. Your screen is not saved.",
       enabledBody: "Ready.",
     };
   }
@@ -104,7 +104,7 @@ export function permissionCopy(type: DesktopPermissionType): {
   return {
     enableLabel: "System audio",
     enabledLabel: "System audio",
-    enableBody: "So Vocify hears Zoom, Meet, and Teams as Them. Your screen is not saved.",
+    enableBody: "So Shark hears Zoom, Meet, and Teams as Them. Your screen is not saved.",
     enabledBody: "Ready.",
   };
 }

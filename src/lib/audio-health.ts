@@ -121,7 +121,7 @@ export function audioIssueCopy(
     : {
         // Windows needs no permission for it: Vocify hears the default output, so the meeting app must play there.
         title: "No sound from the other side yet",
-        body: "Vocify hears your default speaker or headset. Set Zoom or Teams to play through the same one.",
+        body: "Shark hears your default speaker or headset. Set Zoom or Teams to play through the same one.",
         settings: "systemAudio",
       };
 }

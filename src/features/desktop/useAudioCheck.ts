@@ -71,7 +71,7 @@ export function useAudioCheck() {
         void ctx.close();
       });
     } catch {
-      setProblem({ side: "you", text: "Vocify couldn't open the microphone. Allow it above." });
+      setProblem({ side: "you", text: "Shark couldn't open the microphone. Allow it above." });
     }
 
     const started = await bridge.systemAudio.start().catch(() => ({ ok: false, reason: undefined }));
@@ -89,12 +89,12 @@ export function useAudioCheck() {
           side: "them",
           text:
             started.reason === "needs_restart"
-              ? "Call audio is on but Vocify needs a restart to use it."
+              ? "Call audio is on but Shark needs a restart to use it."
               : desktopPlatform() === "darwin"
                 ? isBrokenGrant(started.reason)
-                  ? "macOS didn't hand Vocify the call's audio. Follow the steps above."
-                  : "Vocify couldn't capture call audio. Allow it above."
-                : "Vocify couldn't capture call audio. Check a speaker or headset is connected.",
+                  ? "macOS didn't hand Shark the call's audio. Follow the steps above."
+                  : "Shark couldn't capture call audio. Allow it above."
+                : "Shark couldn't capture call audio. Check a speaker or headset is connected.",
         },
       );
     }

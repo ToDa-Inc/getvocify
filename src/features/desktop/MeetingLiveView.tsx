@@ -416,7 +416,7 @@ function MeetingNotes({
       readOnly={readOnly}
       rows={6}
       aria-label="Meeting notes"
-      placeholder="Write notes… Vocify fills in the rest from the conversation."
+      placeholder="Write notes… Shark fills in the rest from the conversation."
       className="mt-8 block w-full flex-1 resize-none overflow-hidden bg-transparent text-[17px] leading-8 text-foreground placeholder:text-muted-foreground/45 outline-none"
     />
   );
