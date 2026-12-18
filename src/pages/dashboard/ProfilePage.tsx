@@ -109,7 +109,7 @@ const ChangePasswordCard = ({ email }: { email?: string }) => {
         <Button
           type="submit"
           disabled={isSaving}
-          className="rounded-lg px-6 h-11 bg-beige text-cream"
+          className="rounded-lg px-6 h-11 bg-primary text-primary-foreground"
         >
           {isSaving ? (
             <>
@@ -200,7 +200,7 @@ const ProfilePage = () => {
               </span>
             </div>
             <button
-              className={`absolute -bottom-1 -right-1 w-10 h-10 ${THEME_TOKENS.radius.pill} bg-beige text-cream flex items-center justify-center shadow-medium hover:bg-beige/90 transition-colors border-4 border-card`}
+              className={`absolute -bottom-1 -right-1 w-10 h-10 ${THEME_TOKENS.radius.pill} bg-primary text-primary-foreground flex items-center justify-center shadow-medium hover:bg-primary/90 transition-colors border-4 border-card`}
             >
               <Camera className="h-4 w-4" />
             </button>
@@ -254,7 +254,7 @@ const ProfilePage = () => {
           <Button
             onClick={handleSave}
             disabled={isSaving}
-            className="rounded-lg px-6 h-11 bg-beige text-cream"
+            className="rounded-lg px-6 h-11 bg-primary text-primary-foreground"
           >
             {isSaving ? (
               <>

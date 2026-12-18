@@ -96,7 +96,7 @@ export const WritingSamplesSettings = () => {
                   save.mutate(samplesPayload(drafts));
                 }}
                 disabled={!dirty || save.isPending}
-                className="rounded-full bg-beige text-cream px-6 text-[10px] font-medium"
+                className="rounded-full bg-primary text-primary-foreground px-6 text-[10px] font-medium"
               >
                 {save.isPending ? (
                   <>

@@ -55,7 +55,7 @@ export const ProductOfferSettings = ({ readOnly = false }: { readOnly?: boolean 
         <Button
           onClick={handleSave}
           disabled={isSaving}
-          className="rounded-full bg-beige text-cream px-6 text-[10px] font-medium"
+          className="rounded-full bg-primary text-primary-foreground px-6 text-[10px] font-medium"
         >
           {isSaving ? (
             <>

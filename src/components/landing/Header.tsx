@@ -188,7 +188,7 @@ const Header = () => {
             href={DEMO_BOOKING_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-glow inline-flex items-center rounded-full bg-beige px-5 py-2.5 text-sm font-semibold text-cream transition-snap hover:bg-beige-dark active:scale-[0.98]"
+            className={`btn-glow inline-flex items-center rounded-full px-5 py-2.5 text-sm font-semibold transition-snap active:scale-[0.98] ${isOverDark ? "bg-white text-ink hover:bg-white/90" : "bg-primary text-primary-foreground hover:bg-primary/85"}`}
           >
             {t.nav.getStarted}
           </a>
@@ -266,7 +266,7 @@ const Header = () => {
                     onClick={() => setLanguage(lang)}
                     className={`rounded-full px-4 py-2 font-mono text-xs font-medium uppercase tracking-widest transition-all ${
                       language === lang
-                        ? "bg-beige text-cream"
+                        ? "bg-primary text-primary-foreground"
                         : "bg-beige/5 text-muted-foreground hover:text-foreground"
                     }`}
                   >

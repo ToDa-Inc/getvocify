@@ -219,7 +219,7 @@ export function LiveBrainPanel({
                       <span
                         className={cn(
                           "flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums",
-                          tab === item.id ? "bg-beige text-cream" : "bg-secondary text-foreground",
+                          tab === item.id ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground",
                         )}
                       >
                         {item.count}

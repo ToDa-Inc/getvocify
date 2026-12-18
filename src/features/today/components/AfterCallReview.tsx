@@ -73,7 +73,7 @@ function OutcomeStep({
               onClick={() => onChange({ ...draft, outcome, leadStatus: null })}
               className={`h-9 rounded-full border px-3 text-[13px] transition-colors ${
                 selected
-                  ? "border-beige bg-beige text-cream"
+                  ? "border-beige bg-primary text-primary-foreground"
                   : "border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
               }`}
             >

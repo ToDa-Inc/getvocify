@@ -23,7 +23,7 @@ export function CopilotControls({
         className={`h-12 px-8 rounded-lg text-base font-semibold ${
           isListening
             ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            : "bg-beige hover:bg-beige/90 text-cream"
+            : "bg-primary hover:bg-primary/90 text-primary-foreground"
         }`}
       >
         {isListening ? (

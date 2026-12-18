@@ -294,7 +294,7 @@ const BillingPage = () => {
                   }}
                   className={`w-full rounded-full h-11 ${
                     highlighted
-                      ? "bg-beige text-cream hover:bg-beige/90"
+                      ? "bg-primary text-primary-foreground hover:bg-primary/90"
                       : "bg-secondary/20 text-foreground hover:bg-secondary/60"
                   }`}
                 >

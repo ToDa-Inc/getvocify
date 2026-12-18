@@ -227,7 +227,7 @@ export const CallerIdSettings = () => {
         <Button
           onClick={handleVerify}
           disabled={isSaving || !number.trim()}
-          className="rounded-full bg-beige text-cream px-6"
+          className="rounded-full bg-primary text-primary-foreground px-6"
         >
           {isSaving ? (
             <>
@@ -375,7 +375,7 @@ export const CallerIdSettings = () => {
                 type="button"
                 onClick={handleConfirm}
                 disabled={isConfirming || !otpCode.trim()}
-                className="rounded-full bg-beige text-cream px-6"
+                className="rounded-full bg-primary text-primary-foreground px-6"
               >
                 {isConfirming ? (
                   <>

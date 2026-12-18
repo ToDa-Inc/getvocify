@@ -469,7 +469,7 @@ export const VoiceRecorderWidget = ({
           {state === "requesting" || meeting.phase === "starting" ? (
             <VocifySpinner size={22} />
           ) : (
-            <div className="w-7 h-7 rounded-full bg-beige group-hover:scale-110 transition-transform duration-200 shadow-xs flex items-center justify-center text-cream">
+            <div className="w-7 h-7 rounded-full bg-primary group-hover:scale-110 transition-transform duration-200 shadow-xs flex items-center justify-center text-primary-foreground">
               <Mic className="h-4 w-4 text-cream" />
             </div>
           )}
@@ -573,7 +573,7 @@ export const VoiceRecorderWidget = ({
               size="sm"
               disabled={isUploading || !pastedTranscript.trim()}
               onClick={handleImportPastedTranscript}
-              className="text-xs rounded-full h-8 px-4 bg-beige text-cream hover:bg-beige/90"
+              className="text-xs rounded-full h-8 px-4 bg-primary text-primary-foreground hover:bg-primary/90"
             >
               {isUploading ? t.product.captureImporting : t.product.captureImport}
             </Button>

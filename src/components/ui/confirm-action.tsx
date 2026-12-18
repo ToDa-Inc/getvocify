@@ -71,7 +71,7 @@ export function ConfirmAction({
               THEME_TOKENS.motion.tapScale,
               tone === "danger"
                 ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                : "bg-beige text-cream hover:bg-beige-dark",
+                : "bg-primary text-primary-foreground hover:bg-primary/85",
             )}
           >
             {pending ? <VocifySpinner size={12} /> : null}

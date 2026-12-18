@@ -245,7 +245,7 @@ export function MeetingLiveView() {
                         aria-label="Stop recording"
                         className="group glass-panel flex h-11 w-11 items-center justify-center rounded-full border border-white/70 shadow-md transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-beige"
                       >
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-beige text-cream shadow-xs transition-transform duration-200 group-hover:scale-110">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs transition-transform duration-200 group-hover:scale-110">
                           <Square className="h-2.5 w-2.5 fill-current" />
                         </span>
                       </button>

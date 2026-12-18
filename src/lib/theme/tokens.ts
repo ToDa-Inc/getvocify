@@ -81,7 +81,7 @@ export const THEME_TOKENS = {
     /** The slim tab on the right edge that opens a dock panel (Llamar, Hoy): glass chrome, lit while a call is live. */
     dockTab:
       "glass-nav flex w-9 flex-col items-center gap-2 rounded-l-xl rounded-r-none py-3 text-[13px] text-foreground transition-colors duration-150 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:hover:bg-white/10",
-    dockTabLive: "btn-glow bg-beige text-cream hover:bg-beige/90 dark:hover:bg-beige/90",
+    dockTabLive: "btn-glow bg-primary text-primary-foreground hover:bg-primary/90 dark:hover:bg-primary/90",
     /** A filter or choice that opens a menu ("Todas ▾", "SDR ▾"): a glass pill. */
     menuChip:
       "glass-nav inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] text-foreground transition-colors duration-150 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none disabled:opacity-60 dark:hover:bg-white/10",

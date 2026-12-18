@@ -60,7 +60,7 @@ export function AhoraCard({
 function Node({ kind, done = false }: { kind: FaltaItem["kind"]; done?: boolean }) {
   if (done) {
     return (
-      <span className="flex h-[13px] w-[13px] shrink-0 items-center justify-center rounded-full bg-beige text-cream">
+      <span className="flex h-[13px] w-[13px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
         <Check className="h-2 w-2" strokeWidth={3} />
       </span>
     );

@@ -54,7 +54,7 @@ export function IconAction({
               THEME_TOKENS.motion.tapScale,
               tone === "danger" && THEME_TOKENS.interaction.iconDanger,
               tone === "primary" &&
-                "btn-glow bg-beige text-cream hover:bg-beige/90 hover:text-cream disabled:bg-muted-foreground/20 disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none",
+                "btn-glow bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground disabled:bg-muted-foreground/20 disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none",
               pressed && "bg-foreground text-background hover:bg-foreground/90 hover:text-background",
             )}
           >

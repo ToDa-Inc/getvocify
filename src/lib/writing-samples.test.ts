@@ -92,6 +92,6 @@ describe("writing samples", () => {
     assert.match(settingsSource, /shortWarning\(drafts, checked\)/);
     assert.match(settingsSource, /if \(tooShort\(drafts\)\) \{\s*setChecked\(true\);\s*return;/);
     assert.doesNotMatch(settingsSource, /onChange=\{[^}]*setChecked/);
-    assert.match(settingsSource, /rounded-full bg-beige text-cream px-6 text-\[10px\] font-medium/);
+    assert.match(settingsSource, /rounded-full bg-primary text-primary-foreground px-6 text-\[10px\] font-medium/);
   });
 });

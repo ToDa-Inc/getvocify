@@ -44,7 +44,7 @@ const RoleLandingPage = ({ role }: { role: RoleKey }) => {
                 href={DEMO_BOOKING_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-glow transition-snap group inline-flex w-full items-center justify-center gap-3 rounded-full bg-beige py-3 pl-7 pr-3 text-sm font-semibold text-cream hover:bg-beige-dark active:scale-[0.98] sm:w-auto"
+                className="btn-glow transition-snap group inline-flex w-full items-center justify-center gap-3 rounded-full bg-primary py-3 pl-7 pr-3 text-sm font-semibold text-primary-foreground hover:bg-primary/85 active:scale-[0.98] sm:w-auto"
               >
                 {ui.demo}
                 <span className="flex size-9 items-center justify-center rounded-full bg-cream text-beige transition-transform duration-500 ease-silk group-hover:translate-x-0.5">
@@ -93,7 +93,7 @@ const RoleLandingPage = ({ role }: { role: RoleKey }) => {
               className="group inline-flex items-center justify-center gap-3 rounded-full bg-cream py-3 pl-7 pr-3 text-sm font-semibold text-ink transition-all duration-500 ease-silk hover:bg-white active:scale-[0.98]"
             >
               {ui.closingCta}
-              <span className="flex size-9 items-center justify-center rounded-full bg-beige text-cream transition-transform duration-500 ease-silk group-hover:translate-x-0.5">
+              <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-500 ease-silk group-hover:translate-x-0.5">
                 <ArrowRight className="h-4 w-4" />
               </span>
             </a>

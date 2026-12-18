@@ -260,7 +260,7 @@ const AdminCompanyDetailPage = () => {
           <Button
             disabled={saveMutation.isPending || !canSave}
             onClick={() => saveMutation.mutate()}
-            className="rounded-full bg-beige text-cream px-6 h-11"
+            className="rounded-full bg-primary text-primary-foreground px-6 h-11"
           >
             {saveMutation.isPending ? (
               <>
@@ -304,7 +304,7 @@ const AdminCompanyDetailPage = () => {
           <Button
             disabled={reprocessMutation.isPending || Boolean(reprocess?.running)}
             onClick={() => reprocessMutation.mutate()}
-            className="rounded-full bg-beige text-cream px-6 h-10"
+            className="rounded-full bg-primary text-primary-foreground px-6 h-10"
           >
             {reprocess?.running ? (
               <>
@@ -364,13 +364,13 @@ const AdminCompanyDetailPage = () => {
               <>
                 <p className={THEME_TOKENS.typography.capsLabel}>Role</p>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="rounded-full bg-beige text-cream px-4 h-8 inline-flex items-center text-xs font-medium">
+                  <span className="rounded-full bg-primary text-primary-foreground px-4 h-8 inline-flex items-center text-xs font-medium">
                     Head of Sales
                   </span>
                   <Button
                     type="submit"
                     disabled={inviteMutation.isPending}
-                    className="rounded-full bg-beige text-cream px-6 h-10"
+                    className="rounded-full bg-primary text-primary-foreground px-6 h-10"
                   >
                     {inviteMutation.isPending ? "Sending…" : "Send invite"}
                   </Button>
@@ -389,7 +389,7 @@ const AdminCompanyDetailPage = () => {
                   <Button
                     type="submit"
                     disabled={inviteMutation.isPending}
-                    className="rounded-full bg-beige text-cream px-6 h-10"
+                    className="rounded-full bg-primary text-primary-foreground px-6 h-10"
                   >
                     {inviteMutation.isPending ? "Sending…" : "Send invite"}
                   </Button>

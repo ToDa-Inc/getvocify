@@ -415,7 +415,7 @@ const MemoDetail = () => {
             ) : null}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               {viewUrl ? (
-                <Button variant="hero" size="xl" asChild className="rounded-full bg-beige text-cream px-10 shadow-large hover:opacity-90 transition-opacity">
+                <Button variant="hero" size="xl" asChild className="rounded-full bg-primary text-primary-foreground px-10 shadow-large hover:opacity-90 transition-opacity">
                   <a href={viewUrl} target="_blank" rel="noopener noreferrer">
                     <ExternalLink className="h-4 w-4 mr-2" />
                     {viewInCrm}
@@ -525,7 +525,7 @@ const MemoDetail = () => {
                   variant="outline"
                   size="icon"
                   onClick={togglePlay}
-                  className="rounded-full w-10 h-10 bg-beige text-cream border-none hover:opacity-90 transition-opacity shrink-0"
+                  className="rounded-full w-10 h-10 bg-primary text-primary-foreground border-none hover:opacity-90 transition-opacity shrink-0"
                 >
                   {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
                 </Button>

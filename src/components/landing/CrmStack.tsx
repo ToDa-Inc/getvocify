@@ -7,7 +7,7 @@ import { HubSpotMark, SalesforceMark } from "./brand-icons";
 const CrmStack = ({ more, tone = "dark" }: { more: string; tone?: "dark" | "light" }) => {
   const dark = tone === "dark";
   const chip = dark ? "border-white/15 bg-ink text-cream/45 hover:text-cream/80" : "border-border bg-white text-foreground/45 shadow-soft hover:text-foreground/80";
-  const accent = dark ? "border-beige/50 bg-beige text-ink" : "border-beige/40 bg-beige text-cream";
+  const accent = dark ? "border-beige/50 bg-beige text-ink" : "border-beige/40 bg-primary text-primary-foreground";
   const shared = "-ml-5 flex h-12 items-center rounded-full border text-sm tracking-tight transition-all duration-500 ease-silk group-hover:ml-2";
   const wordmark = dark ? "brightness-0 invert opacity-45" : "brightness-0 opacity-45";
 

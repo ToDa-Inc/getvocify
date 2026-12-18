@@ -417,7 +417,7 @@ function PanelBody({
             filled === "review_save" ? (
               <Button
                 type="button"
-                className="h-11 w-full rounded-full bg-beige px-[18px] text-[15px] font-normal text-cream hover:bg-beige/90"
+                className="h-11 w-full rounded-full bg-primary px-[18px] text-[15px] font-normal text-primary-foreground hover:bg-primary/90"
                 onClick={() => actions.onOpenMemo(line.memoId)}
               >
                 {copy.panel_review_save}
@@ -453,7 +453,7 @@ function PanelBody({
           {call.failed ? <p className="mb-2 text-[12px] text-destructive">{copy.panel_call_failed}</p> : null}
           <Button
             type="button"
-            className="h-11 w-full justify-between rounded-full bg-beige px-[18px] text-[15px] font-normal text-cream hover:bg-beige/90"
+            className="h-11 w-full justify-between rounded-full bg-primary px-[18px] text-[15px] font-normal text-primary-foreground hover:bg-primary/90"
             onClick={onPrimary}
           >
             <span>{primary === "call" ? copy.panel_call.replace("{name}", first || name) : copy.today_open}</span>

@@ -102,7 +102,7 @@ export function InteractionObjections({
           <Button
             type="submit"
             disabled={status === "syncing" || !text.trim()}
-            className="h-8 shrink-0 rounded-full bg-beige px-3.5 text-[13px] font-normal text-cream hover:bg-beige/90"
+            className="h-8 shrink-0 rounded-full bg-primary px-3.5 text-[13px] font-normal text-primary-foreground hover:bg-primary/90"
           >
             {p.noteSaveButton}
           </Button>

@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { errorDetail } from "@/shared/lib";
-import { Mic, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import AuthShell from "./AuthShell";
 import { THEME_TOKENS } from "@/lib/theme/tokens";
 
 const LoginPage = () => {
@@ -37,12 +38,9 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-cream">
+    <AuthShell>
       <div className={`w-full max-w-md ${THEME_TOKENS.motion.fadeIn}`}>
         <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-beige/10 mb-6">
-            <Mic className="h-8 w-8 text-beige" />
-          </div>
           <h1 className={`${THEME_TOKENS.typography.pageTitle} mb-2`}>Welcome Back</h1>
           <p className={THEME_TOKENS.typography.body}>Login to your Shark account, formerly Vocify</p>
         </div>
@@ -58,7 +56,7 @@ const LoginPage = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="h-12 bg-secondary/5 border-border/40 focus:border-beige"
+                className="h-12 bg-secondary/5 border-border/40 focus:border-foreground/50"
               />
             </div>
             <div className="space-y-2">
@@ -74,13 +72,13 @@ const LoginPage = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="h-12 bg-secondary/5 border-border/40 focus:border-beige"
+                className="h-12 bg-secondary/5 border-border/40 focus:border-foreground/50"
               />
             </div>
 
             <Button
               type="submit"
-              className="w-full h-11 rounded-lg bg-beige text-cream hover:bg-beige/90 group"
+              className="w-full h-11 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 group"
               disabled={isLoading}
             >
               {isLoading ? (
@@ -117,7 +115,7 @@ const LoginPage = () => {
           </div>
         </div>
       </div>
-    </div>
+    </AuthShell>
   );
 };
 

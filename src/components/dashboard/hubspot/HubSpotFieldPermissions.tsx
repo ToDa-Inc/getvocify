@@ -352,7 +352,7 @@ export const HubSpotFieldPermissions = () => {
           type="button"
           onClick={save}
           disabled={saving || !draft}
-          className="flex-1 bg-beige text-cream hover:bg-beige/90 rounded-full text-[11px] font-medium h-10"
+          className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90 rounded-full text-[11px] font-medium h-10"
         >
           {saving ? <VocifySpinner size={12} /> : null}
           {p.fieldPermsSave.replace("{name}", scopeName)}

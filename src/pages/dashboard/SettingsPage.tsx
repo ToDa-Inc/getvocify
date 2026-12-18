@@ -206,7 +206,7 @@ const SettingsPage = () => {
           return (
             <SettingsRow key={item.id} logo={item.logo} title={item.name} description={item.description}>
               {canManage ? (
-                <Button size="sm" className="rounded-full bg-beige text-cream h-9 px-4" onClick={() => setConnectId(item.id)}>
+                <Button size="sm" className="rounded-full bg-primary text-primary-foreground h-9 px-4" onClick={() => setConnectId(item.id)}>
                   Connect
                 </Button>
               ) : (

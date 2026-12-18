@@ -1152,7 +1152,7 @@ export const HubSpotSyncPreview = ({
           disabled={
             syncing || loading || needsContactDecision || (needsDealDecision && !dealDecisionMade) || Boolean(confirmBlockedLabel)
           }
-          className={`w-full bg-beige text-cream hover:bg-beige/90 rounded-full font-medium ${paneled ? "h-10 text-[13px] shadow-sm" : "h-12 text-sm shadow-md"} transition-all`}
+          className={`w-full bg-primary text-primary-foreground hover:bg-primary/90 rounded-full font-medium ${paneled ? "h-10 text-[13px] shadow-sm" : "h-12 text-sm shadow-md"} transition-all`}
         >
           {syncing ? <VocifySpinner size={16} className="mr-2" /> : <Check className="h-4 w-4 mr-2" />}
           {syncing
@@ -1251,7 +1251,7 @@ export const HubSpotSyncPreview = ({
                   if (contactSearchQuery.trim().length >= 2) runContactSearch(contactSearchQuery.trim());
                 }}
                 disabled={isSearchingContacts}
-                className="bg-beige text-cream hover:bg-beige/90 rounded-full px-3.5 h-8 text-[13px] font-normal shrink-0"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-3.5 h-8 text-[13px] font-normal shrink-0"
               >
                 {isSearchingContacts ? <VocifySpinner size={12} /> : "Search"}
               </Button>
@@ -1294,7 +1294,7 @@ export const HubSpotSyncPreview = ({
                         )}
                       </div>
                       {isSelected ? (
-                        <span className="shrink-0 flex items-center justify-center w-6 h-6 rounded-full bg-beige text-cream">
+                        <span className="shrink-0 flex items-center justify-center w-6 h-6 rounded-full bg-primary text-primary-foreground">
                           <Check className="h-3.5 w-3.5" />
                         </span>
                       ) : null}
@@ -1398,7 +1398,7 @@ export const HubSpotSyncPreview = ({
                 size="sm"
                 onClick={handleSearch}
                 disabled={isSearching}
-                className="bg-beige text-cream hover:bg-beige/90 rounded-full px-3.5 h-8 text-[13px] font-normal shrink-0"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-3.5 h-8 text-[13px] font-normal shrink-0"
               >
                 {isSearching ? <VocifySpinner size={12} /> : "Search"}
               </Button>
@@ -1472,7 +1472,7 @@ export const HubSpotSyncPreview = ({
                     size="sm"
                     onClick={confirmManualDealName}
                     disabled={!manualDealName.trim()}
-                    className="bg-beige text-cream hover:bg-beige/90 rounded-full px-3.5 h-8 text-[13px] font-normal shrink-0"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-3.5 h-8 text-[13px] font-normal shrink-0"
                   >
                     Confirm Name
                   </Button>

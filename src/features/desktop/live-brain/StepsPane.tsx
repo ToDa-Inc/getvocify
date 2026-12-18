@@ -20,7 +20,7 @@ const same = (a: Item | null, kind: Kind, id: string) => Boolean(a && a.kind ===
 function Node({ row }: { row: StepRow }) {
   if (row.state === "done") {
     return (
-      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-beige text-cream animate-in zoom-in-50 fade-in duration-300 motion-reduce:animate-none">
+      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground animate-in zoom-in-50 fade-in duration-300 motion-reduce:animate-none">
         <Check className="h-2.5 w-2.5" strokeWidth={3} />
       </span>
     );

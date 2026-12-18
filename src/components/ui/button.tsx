@@ -10,7 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         // The app's primary: beige with the glass highlight and a soft glow on hover (materials.css .btn-glow).
-        default: "btn-glow bg-beige text-cream hover:bg-beige/90",
+        default: "btn-glow bg-primary text-primary-foreground hover:bg-primary/90",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         // Secondary: the light glass of a selected nav pill.
         outline: "glass-nav text-foreground hover:bg-white/40 dark:hover:bg-white/10",
@@ -18,7 +18,7 @@ const buttonVariants = cva(
         ghost: "hover:bg-secondary hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         // Same primary as `default`: kept as a name so existing call sites do not change.
-        hero: "btn-glow bg-beige text-cream hover:bg-beige/90",
+        hero: "btn-glow bg-primary text-primary-foreground hover:bg-primary/90",
         // A quiet text action beside a primary ("Cancelar", "Ver todo"): no fill, color change only.
         quiet: "rounded-md text-muted-foreground hover:text-foreground",
         // A red text action ("Colgar", "Eliminar"): no fill until hovered. Filled red is `destructive`.

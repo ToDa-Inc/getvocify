@@ -266,7 +266,7 @@ export const SalesforceConfiguration = ({ onSaved, readOnly = false }: Salesforc
       <Button
         onClick={handleSave}
         disabled={isSaving}
-        className="w-full bg-beige text-cream hover:bg-beige/90 rounded-full text-[10px] font-medium shadow-medium h-12"
+        className="w-full bg-primary text-primary-foreground hover:bg-primary/90 rounded-full text-[10px] font-medium shadow-medium h-12"
       >
         {isSaving ? <VocifySpinner size={12} /> : null}
         Save Configuration
