@@ -418,7 +418,8 @@ export type { ProductTranslations };
 
 export { translations };
 
-const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+/** Exported so a page can give its own copy to everything inside it (SharkLandingPage does, for /shark). */
+export const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 function apiLanguageFromAppLanguage(lang: Language): ApiRequestLanguage {
   return lang === 'EN' ? 'en' : 'es';

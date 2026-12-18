@@ -40,6 +40,7 @@ export function isLandingDomain(): boolean {
 const LANDING_PATHS = [
   "/",
   "/en",
+  "/shark",
   "/privacy",
   "/about",
   "/blog",

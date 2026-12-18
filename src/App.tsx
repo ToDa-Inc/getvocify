@@ -138,6 +138,9 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+// The Shark landing (/shark), loaded only when visited so / keeps its bundle.
+const SharkLandingPage = lazy(() => import("./pages/SharkLandingPage"));
+
 // Development only: every state of the playbook assistant screens with made-up data (no login). The condition is a
 // build-time constant, so the page is not part of the production bundle.
 const PlaybookAssistantPreview = import.meta.env.DEV ? lazy(() => import("./pages/dev/PlaybookAssistantPreview")) : null;
@@ -175,6 +178,7 @@ const App = () => (
               <Route path="/__preview/coaching-call" element={<Suspense fallback={null}><CoachingCallPreview /></Suspense>} />
             ) : null}
             <Route path="/en" element={<Index />} />
+            <Route path="/shark" element={<Suspense fallback={null}><SharkLandingPage /></Suspense>} />
             <Route path="/mcp" element={<McpPage />} />
             <Route path="/download" element={<DownloadPage />} />
             <Route path="/teams/sdrs" element={<RoleLandingPage role="sdr" />} />

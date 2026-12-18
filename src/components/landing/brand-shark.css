@@ -1,0 +1,137 @@
+/* Shark 0.2 palette, applied to the landing only (Index wraps itself in .brand-shark).
+   Same token names as the app, so every landing component picks it up without being touched.
+   Neutrals from the Shark brand kit: charcoal #0A0A0A, cream #F8F6F1, grey #525252.
+
+   One accent hue (36°) in two values, chosen by the surface it sits on:
+   - on cream and white: tobacco #705D43 (kit), for labels, accent words, links, bars;
+   - on charcoal: sand #DBC09A, the island's own beige, so the page and the product demo match.
+   Before, three beiges (#705A43, #99806A, #53422D) were mixed on both surfaces, and the dark brown
+   sat on charcoal with too little contrast. */
+.brand-shark {
+  --ink: 0 0% 4%;
+  --foreground: 0 0% 4%;
+  --muted-foreground: 0 0% 32%;
+  --background: 43 33% 96%;
+  --cream: 43 33% 96%;
+  --beige: 36 25% 35%;
+  --beige-light: 36 25% 35%;
+  --beige-dark: 36 25% 35%;
+}
+
+.brand-shark .bg-ink {
+  --beige: 36 48% 73%;
+  --beige-light: 36 48% 73%;
+  --beige-dark: 36 48% 73%;
+  /* kit: grey #A3A3A3 for secondary text on charcoal (#525252 is for white) */
+  --muted-foreground: 0 0% 64%;
+}
+
+/* One rule for every title: the accent half takes the accent of its surface.
+   Some dark sections set it to a faded cream instead; this wins over those. */
+.brand-shark .bg-ink .accent-serif {
+  color: hsl(var(--beige-light));
+}
+
+/* ---------- Edge light (from the Shark banner) ----------
+   The light always comes from the upper left: a bright edge there, a faint one bottom right,
+   a soft shadow below. Text stays crisp; only icons and status dots get a halo. */
+.brand-shark .edge-lit {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(155deg, #191a1d, #090a0c 65%) padding-box,
+    linear-gradient(145deg, rgb(255 255 255 / 55%), rgb(255 255 255 / 9%) 35%, rgb(255 255 255 / 5%) 70%, rgb(255 255 255 / 22%)) border-box;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 45%), 0 0 18px rgb(255 255 255 / 6%);
+}
+
+/* the same edge, quieter, for secondary controls on dark */
+.brand-shark .edge-lit-quiet {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(155deg, #141518, #0a0a0c 65%) padding-box,
+    linear-gradient(145deg, rgb(255 255 255 / 30%), rgb(255 255 255 / 7%) 35%, rgb(255 255 255 / 4%) 70%, rgb(255 255 255 / 14%)) border-box;
+  transition: background 300ms, box-shadow 300ms;
+}
+.brand-shark .edge-lit-quiet:hover {
+  background:
+    linear-gradient(155deg, #1b1c20, #0d0d10 65%) padding-box,
+    linear-gradient(145deg, rgb(255 255 255 / 55%), rgb(255 255 255 / 9%) 35%, rgb(255 255 255 / 5%) 70%, rgb(255 255 255 / 22%)) border-box;
+  box-shadow: 0 0 18px rgb(255 255 255 / 6%);
+}
+
+.brand-shark .edge-lit-icon { filter: drop-shadow(0 0 5px rgb(255 255 255 / 22%)); }
+
+/* live / recording dots glow; the control around them does not */
+.brand-shark .id-dot,
+.brand-shark .id-pill i { box-shadow: 0 0 6px 1px rgb(219 75 75 / 65%); }
+.brand-shark .id-pulse { box-shadow: 0 0 8px 1px rgb(219 192 154 / 55%); }
+
+/* the fin tile, as on the banner: black tile lit at the edge, white fin with a small halo */
+.brand-shark .fin-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 152px;
+  height: 152px;
+  border-radius: 36px;
+}
+.brand-shark .fin-tile__fin {
+  filter: drop-shadow(0 0 6px rgb(255 255 255 / 30%));
+}
+.brand-shark .fin-tile__fin > span {
+  display: block;
+  width: 84px;
+  aspect-ratio: 256 / 180;
+  background: #fafafa;
+  -webkit-mask: url(/shark/shark-fin.png) no-repeat center / contain;
+  mask: url(/shark/shark-fin.png) no-repeat center / contain;
+}
+.brand-shark .fin-tile-float { animation: fin-float 7s ease-in-out infinite; }
+@keyframes fin-float {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-10px) rotate(1deg); }
+}
+.brand-shark .fin-tile-shadow {
+  width: 120px;
+  height: 14px;
+  margin: 18px auto 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 10%), transparent);
+  animation: fin-shadow 7s ease-in-out infinite;
+}
+@keyframes fin-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 1; }
+  50% { transform: scaleX(0.85); opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-shark .fin-tile-float, .brand-shark .fin-tile-shadow { animation: none; }
+}
+
+/* product tabs: the active tab's rail fills while its intervention plays */
+@keyframes tab-fill { from { height: 0; } to { height: 100%; } }
+
+/* The live demo also sits in half-width columns (story, product tabs). There the island goes
+   to the right edge and narrows, so it never covers the call or spills out of the stage. */
+.brand-shark .id-stage { container-type: inline-size; }
+@container (min-width: 561px) and (max-width: 900px) {
+  .brand-shark .id-window { left: 2%; width: 44%; transform: translateZ(0); top: 120px; }
+  .brand-shark .id-island { left: auto; right: 10px; transform: none; max-width: 52%; }
+  .brand-shark .id-rep { width: 84px; height: 62px; }
+}
+
+/* the light version from the white banner: white surface, thin grey edge lit from the upper left, soft contact shadow */
+.brand-shark .edge-lit-light {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(155deg, #ffffff, #fbfaf8 70%) padding-box,
+    linear-gradient(145deg, rgb(0 0 0 / 6%), rgb(0 0 0 / 10%) 45%, rgb(0 0 0 / 16%)) border-box;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 18px 40px -18px rgb(0 0 0 / 18%);
+}
+
+
+/* the hero's card floats on the water: slow, small, transform only on its own layer, so nothing repaints */
+.brand-shark .hero-card-float { animation: card-float 9s ease-in-out infinite; will-change: transform; }
+@keyframes card-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -8px, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .brand-shark .hero-card-float { animation: none; } }
